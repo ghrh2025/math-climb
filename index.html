@@ -25,13 +25,13 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Math Climb">
+<meta name="apple-mobile-web-app-title" content="Climb Club">
 <meta name="theme-color" content="#2C7FD0">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}[hidden]{display:none!important}body{margin:0}img{max-width:100%}</style>
-<title>Math Climb</title>
+<title>Climb Club</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Atkinson+Hyperlegible:wght@400;700&display=swap">
@@ -298,6 +298,38 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--pc);outline-off
 .btn:disabled{opacity:.45}
 .ghsave{display:grid;gap:8px;border-top:2px dashed var(--line);padding-top:12px;margin-top:4px}
 .ghsave input{flex:1 1 220px;min-width:0;font:inherit;padding:10px 12px;border-radius:12px;border:2px solid var(--line);background:var(--card);color:var(--ink)}
+
+/* ---- words world, streaks, daily path ---- */
+.em{font-size:clamp(2.6rem,12vw,4rem);line-height:1;font-family:system-ui,"Apple Color Emoji","Segoe UI Emoji",sans-serif}
+.ans:has(.em){min-height:112px}
+.wordbig{font-family:var(--display);font-weight:800;font-size:clamp(2.6rem,12vw,4.2rem);text-align:center;margin:6px 0;letter-spacing:.02em}
+.picbig{font-size:clamp(4rem,20vw,6.5rem);text-align:center;line-height:1.1;font-family:system-ui,"Apple Color Emoji","Segoe UI Emoji",sans-serif}
+.passage{font-size:1.3rem;line-height:1.55;background:var(--card);border:2px solid var(--line);border-radius:16px;padding:14px 16px;text-align:left;font-weight:600}
+.answers.longans{grid-template-columns:1fr!important}
+.answers.longans .ans{font-size:1.3rem;min-height:64px;padding:10px 14px;font-variant-numeric:normal;font-weight:700}
+.streakcard{display:flex;gap:14px;align-items:center;background:var(--card);border:2px solid var(--line);border-radius:22px;padding:14px 16px;box-shadow:0 5px 0 var(--line);margin-bottom:14px}
+.streakcard .sbig{font-size:2.6rem;line-height:1;flex:none;white-space:nowrap}
+.streakcard b{font-family:var(--display);font-size:1.6rem;display:block}
+.streakcard small{color:var(--muted);font-size:.95rem}
+.wkdots{display:flex;gap:6px;margin-top:8px;align-items:center;flex-wrap:wrap}
+.wkdots i{width:22px;height:22px;border-radius:50%;background:var(--line);display:inline-block}
+.wkdots i.on{background:var(--star,#f5b301)}
+.wkdots span{font-size:.85rem;color:var(--muted);margin-left:4px}
+.bigpath{width:100%;display:flex;gap:14px;align-items:center;justify-content:center;font-family:var(--display);font-weight:800;font-size:1.8rem;padding:20px;border-radius:24px;background:var(--pc);color:#fff;box-shadow:0 6px 0 color-mix(in srgb,var(--pc) 60%,#000);margin-bottom:6px}
+.bigpath small{display:block;font-size:.95rem;font-weight:600;opacity:.9}
+.bigpath:active{transform:translateY(4px);box-shadow:0 2px 0 color-mix(in srgb,var(--pc) 60%,#000)}
+.bigpath.done{background:var(--good)}
+.worlds{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:8px 0 18px}
+.worldbtn{background:var(--card);border:2px solid var(--line);border-radius:22px;padding:18px 12px;box-shadow:0 5px 0 var(--line);text-align:center;display:grid;gap:6px;justify-items:center}
+.worldbtn:active{transform:translateY(3px);box-shadow:0 2px 0 var(--line)}
+.worldbtn .wi{font-size:2.6rem;line-height:1}
+.worldbtn h3{font-size:1.5rem}
+.worldbtn small{color:var(--muted);font-size:.85rem}
+.famline{text-align:center;color:var(--muted);font-weight:600;margin:6px 0 20px}
+.dayline{font-weight:700;margin:6px 0}
+.lvls{display:grid;gap:10px;margin:12px 0}
+.lvls .btn{text-align:left}
+.lvls .btn small{display:block;font-size:.85rem;font-weight:600;opacity:.9}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 
@@ -307,7 +339,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--pc);outline-off
   <!-- HOME -->
   <section id="home">
     <header class="brand">
-      <h1>Math <span>Climb</span></h1>
+      <h1>Climb <span>Club</span></h1>
       <p>Who is playing?</p>
     </header>
     <p class="empty" id="emptyNote" hidden>Add each kid once. Progress saves on this device.</p>
@@ -346,10 +378,29 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--pc);outline-off
     </form>
   </section>
 
+  <!-- WORLD -->
+  <section id="world" hidden>
+    <div class="top">
+      <button class="iconbtn" data-go="home" aria-label="Switch player"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+      <div class="avatar" id="wAv" style="width:46px;height:46px;font-size:1.4rem"></div>
+      <h2 id="wName" style="font-size:1.8rem"></h2>
+      <span class="sp"></span>
+      <span class="stars"><svg viewBox="0 0 24 24"><path d="M12 2l2.9 6.6 7.1.6-5.4 4.7 1.6 7L12 17.3 5.8 21l1.6-7L2 9.2l7.1-.6z"/></svg><span id="wStars">0</span></span>
+    </div>
+    <div class="streakcard" id="wStreak"></div>
+    <button class="bigpath" id="pathBtn"></button>
+    <p class="famline" id="wFam"></p>
+    <h3 class="sect">Or pick a world</h3>
+    <div class="worlds">
+      <button class="worldbtn" id="wMath"><span class="wi">🔢</span><h3>Math</h3><small id="wMathSub"></small></button>
+      <button class="worldbtn" id="wWords"><span class="wi">📖</span><h3>Words</h3><small id="wWordsSub"></small></button>
+    </div>
+  </section>
+
   <!-- MAP -->
   <section id="map" hidden>
     <div class="top">
-      <button class="iconbtn" data-go="home" aria-label="Switch player"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+      <button class="iconbtn" data-go="world" aria-label="Back to worlds"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
       <div class="avatar" id="mAv" style="width:46px;height:46px;font-size:1.4rem"></div>
       <h2 id="mName" style="font-size:1.8rem"></h2>
       <span class="sp"></span>
@@ -440,6 +491,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--pc);outline-off
 <div id="buddy" hidden aria-live="polite"><span class="bub" id="budBub"></span><span class="face" id="budFace"></span></div>
 <div id="streak" aria-hidden="true"></div>
 
+<script src="words.js"></script>
 <script>
 (function(){
 const $=s=>document.querySelector(s);
@@ -783,11 +835,11 @@ const ORDER=[
  'sqrt','cuberoot','expo2','sci','irr','eqvar','system','func','linear','slope','pyth','angsum','transform','volcyl'];
 const SK=ORDER.map(id=>BYID[id]);
 const IDX={};SK.forEach((s,i)=>IDX[s.id]=i);
-const ALL=SK.map((s,i)=>i);
+let ALL=SK.map((s,i)=>i);
 const OLD_IDS=SK0.map(s=>s.id);
 
 /* ---------- game modules: each is a slice of the ladder ---------- */
-const MODULES=[
+let MODULES=[
  {id:'count',n:'Counting & Place Value',gl:'123',gr:'K–4',ids:['count5','count10','next','more','teen','count20','compare','tens','plus10','placeval','expanded','compare3','more100','skip','evenodd','roundbig']},
  {id:'addsub',n:'Add & Subtract',gl:'+ −',gr:'K–4',ids:['add5','sub5','add10','sub10','doubles','make10','add20','sub20','add3','missadd','addtens','add2d','add2dr','sub2d','add3d','sub3d','sub3dr','add4d']},
  {id:'shapes',n:'Shapes & Patterns',gl:'△',gr:'K–1',ids:['shapes','k3d','pattern','shapes2','halves']},
@@ -810,6 +862,7 @@ const MODULES=[
  {id:'grid',n:'Number Grid',gl:'9×9',gr:'Free play',ids:[]},
 ];
 MODULES.forEach(M=>M.pool=M.ids.map(id=>IDX[id]).sort((a,b)=>a-b));
+const MODM=MODULES,ALLM=ALL.slice(),NM=SK.length;
 
 /* ---------- storage (per device) ---------- */
 const KEY='mathclimb.v1';let DB={players:[]};
@@ -831,6 +884,12 @@ const NEW4=['coinid','coinval','coinwords'];
 DB.players.forEach(p=>{if(p.v>=4)return;let fo=null;for(const id of ORDER){if(NEW4.includes(id))continue;const s=p.sk[id];if(!s||!s.m){fo=id;break}}
   const fr=fo?GR[BYID[fo].g]:9;NEW4.forEach(id=>{if(!p.sk[id]&&GR[BYID[id].g]<fr)st(p,id).m=true});p.v=4});
 save();
+/* ---------- Words world: a second ladder on the same engine (after the migrations so old players are untouched) ---------- */
+const WK=window.makeWords({U,pick,shuffle,r});
+WK.SK.forEach(x=>SK.push(x));SK.forEach((x,i)=>IDX[x.id]=i);
+const ALLW=SK.map((x,i)=>i).filter(i=>i>=NM);
+const MODW=WK.MODULES;MODW.forEach(M=>M.pool=M.ids.map(id=>IDX[id]).sort((a,b)=>a-b));
+function setWorld(w){P.world=w;ALL=w==='words'?ALLW:ALLM;MODULES=w==='words'?MODW:MODM}
 
 /* ---------- adaptive engine ----------
    Frontier = first unmastered skill. ~70% frontier, ~30% review.
@@ -1048,8 +1107,8 @@ $('#ghTokChange').onclick=()=>{ghTokSet('');ghUi()};
 $('#myVoiceChk').onchange=e=>{DB.myVoice=e.target.checked;save();speak('Great job!','cheer')};
 
 /* ---------- navigation (rec added) ---------- */
-const SECTIONS=['home','add','map','play','grid','rec'];
-function go(id){SECTIONS.forEach(s=>$('#'+s).hidden=s!==id);$('#buddy').hidden=id!=='play'||!(P&&P.buddy);window.scrollTo(0,0);if(id==='home')renderHome();if(id==='map')renderMap();if(id==='add')renderAdd();if(id==='grid')renderGrid();if(id==='rec')renderRecList()}
+const SECTIONS=['home','add','world','map','play','grid','rec'];
+function go(id){SECTIONS.forEach(s=>$('#'+s).hidden=s!==id);$('#buddy').hidden=id!=='play'||!(P&&P.buddy);window.scrollTo(0,0);if(id==='home')renderHome();if(id==='map')renderMap();if(id==='world')renderWorld();if(id==='add')renderAdd();if(id==='grid')renderGrid();if(id==='rec')renderRecList()}
 document.querySelectorAll('[data-go]').forEach(b=>b.addEventListener('click',()=>go(b.dataset.go)));
 function setColor(c){document.documentElement.style.setProperty('--pc',c||COLORS[0]);document.documentElement.style.setProperty('--pcsoft',`color-mix(in srgb, ${c||COLORS[0]} 16%, var(--card))`)}
 
@@ -1059,9 +1118,9 @@ function renderHome(){
   setColor(COLORS[0]);const box=$('#players');box.innerHTML='';
   $('#emptyNote').hidden=DB.players.length>0;
   DB.players.forEach(p=>{
-    const fi=frontier(p);const b=document.createElement('button');b.className='pcard';
+    const fi=frontier(p,ALLM);const b=document.createElement('button');b.className='pcard';
     b.innerHTML=`<span class="avatar${p.buddy?' hasbud':''}" style="background:${p.buddy?`color-mix(in srgb, ${p.color} 25%, var(--card))`:p.color}">${p.buddy||esc(p.name[0]||'?').toUpperCase()}</span><span class="meta"><h2>${esc(p.name)}</h2><small>${fi>=0?'Climbing: '+SK[fi].n:'Reached the summit'}</small><small>${masteredCount(p)} of ${SK.length} skills</small></span>${editing?'<span class="del">Remove</span>':''}`;
-    b.onclick=()=>{if(editing){pendingDel=p.id;$('#confirmText').textContent=`Remove ${p.name} and all their progress?`;$('#confirmDel').hidden=false}else{P=p;go('map')}};
+    b.onclick=()=>{if(editing){pendingDel=p.id;$('#confirmText').textContent=`Remove ${p.name} and all their progress?`;$('#confirmDel').hidden=false}else{P=p;go('world')}};
     box.appendChild(b);
   });
   const a=document.createElement('button');a.className='pcard add';a.textContent='+ Add player';a.onclick=()=>go('add');box.appendChild(a);
@@ -1090,7 +1149,7 @@ $('#addForm').addEventListener('submit',e=>{
   e.preventDefault();const name=$('#pname').value.trim();if(!name)return;
   const p={id:Date.now().toString(36),name,color:addColor,read:$('#pread').checked,stars:0,sk:{},v:4};
   const start=SK.findIndex(s=>s.g===addGrade);for(let i=0;i<start;i++)st(p,SK[i].id).m=true;
-  DB.players.push(p);save();P=p;go('map');
+  DB.players.push(p);save();P=p;go('world');
 });
 
 /* ---------- map ---------- */
@@ -1099,11 +1158,11 @@ function renderMap(quiet){
   $('#mAv').style.background=P.buddy?`color-mix(in srgb, ${P.color} 25%, var(--card))`:P.color;$('#mAv').textContent=(P.name[0]||'?').toUpperCase();$('#mName').textContent=P.name;$('#mStars').textContent=P.stars||0;
   const fi=frontier(P),mc=masteredCount(P);
   $('#mNow').textContent=fi>=0?SK[fi].n:'You reached the summit!';
-  $('#mBar').style.width=(mc/SK.length*100)+'%';
-  $('#mCount').textContent=`${mc} of ${SK.length} skills. ${SK.length-mc} more to the top.`;
+  $('#mBar').style.width=(mc/ALL.length*100)+'%';
+  $('#mCount').textContent=`${mc} of ${ALL.length} skills. ${ALL.length-mc} more to the top.`;
   const m=$('#mount');m.innerHTML='';
   GRADES.slice().reverse().forEach(([g,l])=>{
-    const sk=SK.map((s,i)=>[s,i]).filter(([s])=>s.g===g);
+    const sk=SK.map((s,i)=>[s,i]).filter(([s,i])=>ALL.includes(i)&&s.g===g);if(!sk.length)return;
     const row=document.createElement('div');row.className='band';
     row.innerHTML=`<div class="g">${g==='K'?'K':l}<small>${g==='K'?'start':'grade'}</small></div><div class="chips">${sk.map(([s,i])=>`<span class="chip ${st(P,s.id).m?'done':i===fi?'cur':''}" ${i===fi?'id="curChip"':''}>${s.n}</span>`).join('')}</div>`;
     m.appendChild(row);
@@ -1136,7 +1195,7 @@ function isKid(p){return !showAll&&climbRank(p)<=1}
 $('#playBtn').onclick=()=>startRound(ALL,'Climb');
 $('#kidPlay').onclick=()=>startRound(ALL,'Climb');
 $('#allBtn').onclick=()=>{showAll=true;renderMap()};
-document.querySelector('[data-go="home"][aria-label="Switch player"]').addEventListener('click',()=>{showAll=false});
+document.querySelectorAll('[data-go]').forEach(b=>b.addEventListener('click',()=>{showAll=false}));
 
 /* ---------- fun: animals, stickers, sounds, confetti ---------- */
 const ANIMALS=[['🐶','Puppy'],['🐱','Kitty'],['🐰','Bunny'],['🦊','Fox'],['🐻','Bear'],['🐼','Panda'],['🐨','Koala'],['🐯','Tiger'],['🦁','Lion'],['🦄','Unicorn'],['🐧','Penguin'],['🦖','T. rex'],
@@ -1190,13 +1249,13 @@ function stickerBook(){
 /* ---------- play ----------
    A round is 10 questions. A skill is mastered at 9 of its last 10 right.
    A game is finished when every skill in it is mastered; after that it keeps serving review. */
-const ROUND=10;let R=null;
+let ROUND=10;let R=null;
 const STARSVG=c=>`<svg viewBox="0 0 24 24" class="${c}"><path d="M12 2l2.9 6.6 7.1.6-5.4 4.7 1.6 7L12 17.3 5.8 21l1.6-7L2 9.2l7.1-.6z"/></svg>`;
 const HAND=`<svg viewBox="0 0 64 64" class="hand" aria-hidden="true"><path d="M24 31V11a5 5 0 0110 0v16l12 3a6 6 0 014.5 7l-3 13a8 8 0 01-8 6.5H31a8 8 0 01-6.6-3.4L14.5 40a5 5 0 017.6-6.4z" style="fill:var(--card);stroke:var(--ink)" stroke-width="3" stroke-linejoin="round"/></svg>`;
 const SPK=`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16.5 8.5a5 5 0 010 7M19 6a8.5 8.5 0 010 12"/></svg>`;
 function clearTimers(){if(!R)return;clearTimeout(R.tNext);clearTimeout(R.tIdle)}
-function startRound(pool,name){clearTimers();pool=pool||ALL;name=name||'Climb';
-  R={i:0,res:[],hist:[],ups:[],pool,name,streak:0,review:frontier(P,pool)<0};
+function startRound(pool,name,opts){clearTimers();pool=pool||ALL;name=name||'Climb';ROUND=(opts&&opts.n)||10;
+  R={i:0,res:[],hist:[],ups:[],pool,name,streak:0,path:!!(opts&&opts.path),review:!(opts&&opts.path)&&frontier(P,pool)<0};
   $('#roundName').textContent=name+(R.review&&name!=='Climb'?' · review':'');go('play');
   if(!P.buddy)return pickBuddy(next);next()}
 function drawProg(){
@@ -1204,12 +1263,12 @@ function drawProg(){
   for(let k=0;k<ROUND;k++){if(k<R.res.length){const b=document.createElement('button');b.className='pd '+(R.res[k]?'ok':'no');b.setAttribute('aria-label',`Look back at question ${k+1}`);b.onclick=()=>review(k);pg.appendChild(b)}else{const d=document.createElement('i');if(k===R.i)d.className='on';pg.appendChild(d)}}
 }
 function renderAnswers(box,q,onPick){
-  box.innerHTML='';box.style.gridTemplateColumns=q.opts.length===3?'1fr 1fr 1fr':'1fr 1fr';
+  box.innerHTML='';const lg=q.opts.some(o=>String(o).length>12);box.classList.toggle('longans',lg);box.style.gridTemplateColumns=lg?'':(q.opts.length===3?'1fr 1fr 1fr':'1fr 1fr');
   q.opts.forEach(o=>{const b=document.createElement('button');b.className='ans';b.dataset.v=o;if(q.oh&&q.oh[o])b.innerHTML=q.oh[o];else b.textContent=o;b.setAttribute('aria-label',(q.lab&&q.lab[o])||o);if(onPick)b.onclick=()=>onPick(b,o);else b.disabled=true;box.appendChild(b)});
 }
 function next(){
   clearTimers();if(R.i>=ROUND)return endRound();
-  const si=chooseSkill(P,R.pool);const q=SK[si].f();R.cur={si,q,t0:performance.now(),done:false};
+  const si=R.path?chooseSkill(P,R.i%2===0?ALLM:ALLW):chooseSkill(P,R.pool);const q=SK[si].f();R.cur={si,q,t0:performance.now(),done:false};
   drawProg();
   $('#skName').textContent=SK[si].n;const qt=$('#qText');qt.textContent=q.q;qt.className='q'+(q.q.length>24?' story':q.q.length>14?' long':'');
   $('#qVis').innerHTML=q.vis||'';$('#fb').innerHTML='';
@@ -1235,7 +1294,7 @@ function answer(btn,o){
   const ok=o===c.q.a;const ms=performance.now()-c.t0;
   document.querySelectorAll('#answers .ans').forEach(b=>{b.disabled=true;if(b.dataset.v===c.q.a&&ok)b.classList.add('right')});
   const wasDone=frontier(P,R.pool)<0;
-  const ev=record(P,c.si,ok,ms,R.pool);if(ev)R.ups.push(ev.up);R.res.push(ok);R.hist.push({q:c.q,si:c.si,pick:o,ok});R.i++;drawProg();
+  const ev=record(P,c.si,ok,ms,R.path?(c.si>=NM?ALLW:ALLM):R.pool);if(ev)R.ups.push(ev.up);R.res.push(ok);R.hist.push({q:c.q,si:c.si,pick:o,ok});R.i++;drawProg();
   const finished=!wasDone&&frontier(P,R.pool)<0;if(finished)R.finished=true;
   const spoken=(c.q.lab&&c.q.lab[c.q.a])||c.q.a;
   R.after=()=>finished?finishGame(next):ev?celebrate(ev,next):next();
@@ -1283,13 +1342,15 @@ function finishGame(then){
   $('#keepBtn').onclick=()=>{$('#over').hidden=true;then()};
 }
 function endRound(quiet){
+  if(R.path)return endPath(quiet);
   clearTimers();buddySay('');const ok=R.res.filter(Boolean).length,pool=R.pool,mc=masteredCount(P,pool),mf=frontier(P,pool);
-  if(!R.ended){R.ended=true;R.got=awardStickers(ok===ROUND?2:1)}
+  if(!R.ended){R.ended=true;R.got=awardStickers(ok===ROUND?2:1);R.day=markDay(P)}
   const hist=mf>=0?st(P,SK[mf].id).h:[];const right=sum(hist.slice(-10));
   const meter=mf>=0?`<div class="meter" aria-label="${right} of last 10 right">${[...Array(10)].map((_,k)=>{const v=hist.slice(-10)[k];return `<i class="${v===1?'ok':v===0?'no':''}"></i>`}).join('')}</div><small>Working on <b>${esc(SK[mf].n)}</b>. Get 9 of 10 right to learn it.</small>`:'<small>Everything here is learned. These rounds keep it sharp.</small>';
   const stick=R.got.length?`<div class="newstick">${R.got.map(([e])=>`<span class="sticker">${e}</span>`).join('')}<b>New sticker${R.got.length>1?'s':''}: ${R.got.map(a=>a[1]).join(' and ')}!</b></div>`:'';
   $('#overBox').innerHTML=`${P.buddy?`<div class="bud dance">${P.buddy}</div>`:''}<h2>${ok===ROUND?'Perfect round!':ok+' star'+(ok===1?'':'s')+'!'}</h2><div class="starrow">${R.res.map(x=>STARSVG(x?'on':'off')).join('')}</div>
     ${stick}
+    ${dayLine(R.day)}
     ${R.ups.length?`<p>New skill${R.ups.length>1?'s':''}: <b>${R.ups.map(esc).join(', ')}</b></p>`:''}
     <div class="mprog"><b>${esc(R.name)}</b><div class="bar"><i style="width:${mc/pool.length*100}%"></i></div><small>${mc} of ${pool.length} skills learned</small>${meter}</div>
     <div class="lookback"><small>Look back at your answers</small><div class="lbrow">${R.hist.map((h,k)=>`<button class="lb ${h.ok?'ok':'no'}" data-k="${k}" aria-label="Look back at question ${k+1}">${k+1}</button>`).join('')}</div></div>
@@ -1300,8 +1361,85 @@ function endRound(quiet){
   document.querySelectorAll('.lb').forEach(b=>b.onclick=()=>review(+b.dataset.k,()=>endRound(true)));
   $('#againBtn').onclick=()=>{$('#over').hidden=true;startRound(R.pool,R.name)};$('#mapBtn').onclick=()=>{$('#over').hidden=true;go('map')};
 }
-$('#quitBtn').onclick=()=>{clearTimers();try{speechSynthesis.cancel()}catch(e){}$('#over').hidden=true;go('map')};
+$('#quitBtn').onclick=()=>{clearTimers();try{speechSynthesis.cancel()}catch(e){}$('#over').hidden=true;go(R&&R.path?'world':'map')};
 $('#sayBtn').onclick=()=>{if(R&&R.cur)speak(R.cur.q.say||R.cur.q.q)};
+
+/* ---------- days, streaks, weekly chest, family streak ---------- */
+const dkey=d=>{d=d||new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const dnum=k=>{const [y,m,d]=k.split('-').map(Number);return Math.round(Date.UTC(y,m-1,d)/864e5)};
+const wkStart=n=>n-((n+3)%7); /* Monday of that week (day 0 was a Thursday) */
+const tierOf=n=>n>=30?'👑':n>=14?'🌟':n>=7?'⚡':n>=3?'🔥':'';
+/* One finished round or Daily Path makes a day count. A missed day spends an earned freeze; no freeze, the streak starts over. */
+function streakNow(p){const d=p.sd;if(!d||!d.last)return{n:0,today:false};const gap=dnum(dkey())-dnum(d.last);
+  if(gap<=0)return{n:d.n,today:true};if(gap===1)return{n:d.n,today:false};return{n:d.fz>=gap-1?d.n:0,today:false}}
+function markDay(p){
+  const today=dkey(),d=p.sd||(p.sd={last:null,n:0,best:0,fz:0,since:0});
+  if(d.last===today)return{n:d.n,isNew:false};
+  const out={isNew:true,saved:0,earned:false,chest:null};
+  if(!d.last)d.n=1;else{const gap=dnum(today)-dnum(d.last);
+    if(gap===1)d.n++;else{const miss=gap-1;if(d.fz>=miss){d.fz-=miss;d.n++;out.saved=miss}else d.n=1}}
+  d.since=(d.since||0)+1;if(d.since>=3){d.since=0;if(d.fz<2){d.fz++;out.earned=true}}
+  d.best=Math.max(d.best||0,d.n);d.last=today;out.n=d.n;
+  const ws=wkStart(dnum(today));if(!p.wk||p.wk.s!==ws)p.wk={s:ws,d:[],chest:false};
+  if(!p.wk.d.includes(dnum(today)))p.wk.d.push(dnum(today));
+  if(p.wk.d.length>=5&&!p.wk.chest){p.wk.chest=true;out.chest=awardStickers(2)}
+  /* family streak: most of the family played today (two missed days in a row ends it) */
+  const need=Math.floor(DB.players.length/2)+1,played=DB.players.filter(x=>x.sd&&x.sd.last===today).length;
+  const f=DB.fam||(DB.fam={last:null,n:0});
+  if(played>=need&&f.last!==today){f.n=(f.last&&dnum(today)-dnum(f.last)<=2)?f.n+1:1;f.last=today}
+  save();return out}
+function famNow(){const f=DB.fam;if(!f||!f.last)return 0;return dnum(dkey())-dnum(f.last)<=2?f.n:0}
+function dayLine(day){if(!day||!day.isNew)return '';
+  let t=`<p class="dayline">${tierOf(day.n)||'🔥'} ${day.n} day streak!</p>`;
+  if(day.saved)t+=`<p class="dayline">🧊 A streak freeze kept it going.</p>`;
+  if(day.earned)t+=`<p class="dayline">🧊 You earned a streak freeze!</p>`;
+  if(day.chest&&day.chest.length)t+=`<div class="newstick">${day.chest.map(([e])=>`<span class="sticker">${e}</span>`).join('')}<b>Weekly chest! 5 days this week.</b></div>`;
+  return t}
+
+/* ---------- worlds screen ---------- */
+function askWordsLevel(cb){
+  const L=[['K','Just starting','Letters and sounds'],['1','Reading short words','Like cat and sun'],['2','Reading simple books','Short stories'],['3','Reading chapter books','Longer stories']];
+  $('#overBox').innerHTML=`<h2>Where is ${esc(P.name)} with reading?</h2><div class="lvls">${L.map(l=>`<button class="btn" data-g="${l[0]}">${l[1]}<small>${l[2]}</small></button>`).join('')}</div><p class="hint">Pick the closest. The game adjusts by itself.</p>`;
+  $('#over').hidden=false;
+  document.querySelectorAll('.lvls .btn').forEach(b=>b.onclick=()=>{const g=b.dataset.g;P.wstart=g;SK.forEach((x,i)=>{if(i>=NM&&GR[x.g]<GR[g])st(P,x.id).m=true});save();$('#over').hidden=true;cb()});
+}
+const ensureWords=cb=>P.wstart?cb():askWordsLevel(cb);
+function renderWorld(){
+  if(!P)return go('home');setColor(P.color);
+  $('#wAv').style.background=P.buddy?`color-mix(in srgb, ${P.color} 25%, var(--card))`:P.color;$('#wAv').textContent=P.buddy||(P.name[0]||'?').toUpperCase();
+  $('#wName').textContent=P.name;$('#wStars').textContent=P.stars||0;
+  const s=streakNow(P),today=dkey(),tn=dnum(today),d=P.sd||{fz:0};
+  const wk=P.wk&&P.wk.s===wkStart(tn)?P.wk.d:[];
+  const dots=[...Array(7)].map((_,k)=>`<i class="${wk.includes(wkStart(tn)+k)?'on':''}"></i>`).join('');
+  $('#wStreak').innerHTML=`<div class="sbig">${P.buddy||''}${tierOf(s.n)||(s.n?'🔥':'')}</div><div><b>${s.n} day${s.n===1?'':'s'}</b><small>${s.today?'Done for today!':s.n?'Play today to keep your streak.':'Play today to start a streak.'}${d.fz?` · 🧊 ${d.fz} freeze${d.fz>1?'s':''}`:''}</small><div class="wkdots">${dots}<span>${P.wk&&P.wk.chest&&P.wk.s===wkStart(tn)?'🎁 Chest opened!':'🎁 at 5 days'}</span></div></div>`;
+  const done=P.pathDone===today;
+  $('#pathBtn').className='bigpath'+(done?' done':'');
+  $('#pathBtn').innerHTML=`<span style="font-size:2.2rem">${done?'✅':'⭐'}</span><span>Daily Path<small>${done?'Done! Tap to play again':'6 quick questions, about 5 minutes'}</small></span>`;
+  const f=famNow(),pl=DB.players.length,pt=DB.players.filter(x=>x.sd&&x.sd.last===today).length;
+  $('#wFam').textContent=pl>1?`Family streak: ${f} day${f===1?'':'s'} · ${pt} of ${pl} played today`:'';
+  const mf=frontier(P,ALLM),wf=frontier(P,ALLW);
+  $('#wMathSub').textContent=mf>=0?SK[mf].n:'All done!';
+  $('#wWordsSub').textContent=!P.wstart?'Tap to start':wf>=0?SK[wf].n:'All done!';
+}
+$('#wMath').onclick=()=>{setWorld('math');go('map')};
+$('#wWords').onclick=()=>ensureWords(()=>{setWorld('words');go('map')});
+$('#pathBtn').onclick=()=>ensureWords(()=>startRound(ALLM.concat(ALLW),'Daily Path',{path:true,n:6}));
+function endPath(quiet){
+  clearTimers();buddySay('');const ok=R.res.filter(Boolean).length;
+  if(!R.ended){R.ended=true;R.got=awardStickers(ok===ROUND?2:1);R.day=markDay(P);P.pathDone=dkey();save()}
+  const stick=R.got.length?`<div class="newstick">${R.got.map(([e])=>`<span class="sticker">${e}</span>`).join('')}<b>New sticker${R.got.length>1?'s':''}: ${R.got.map(a=>a[1]).join(' and ')}!</b></div>`:'';
+  const f=famNow(),pl=DB.players.length;
+  $('#overBox').innerHTML=`${P.buddy?`<div class="bud dance">${P.buddy}</div>`:''}<h2>Path complete!</h2><div class="starrow">${R.res.map(x=>STARSVG(x?'on':'off')).join('')}</div>
+    ${stick}${dayLine(R.day)||`<p class="dayline">${tierOf(P.sd.n)||'🔥'} ${P.sd.n} day streak</p>`}
+    ${pl>1?`<p class="dayline">Family streak: ${f} day${f===1?'':'s'}</p>`:''}
+    ${R.ups.length?`<p>New skill${R.ups.length>1?'s':''}: <b>${R.ups.map(esc).join(', ')}</b></p>`:''}
+    <div class="lookback"><small>Look back at your answers</small><div class="lbrow">${R.hist.map((h,k)=>`<button class="lb ${h.ok?'ok':'no'}" data-k="${k}" aria-label="Look back at question ${k+1}">${k+1}</button>`).join('')}</div></div>
+    <div class="toolrow" style="margin:0"><button class="btn big pulse" id="mapBtn">Done</button></div>`;
+  $('#over').hidden=false;
+  if(!quiet){sfx('fan');if(ok>=3)bigConfetti();if(P.read)speak(`Path complete! ${ok} stars. You are on a ${P.sd.n} day streak!`,'cheer')}
+  document.querySelectorAll('.lb').forEach(b=>b.onclick=()=>review(+b.dataset.k,()=>endPath(true)));
+  $('#mapBtn').onclick=()=>{$('#over').hidden=true;go('world')};
+}
 
 /* ---------- number grid (the push-button toy) ---------- */
 function renderGrid(){

@@ -17,7 +17,7 @@ const LOGIN = `<!doctype html><html><head><meta charset="utf-8"><meta name="view
 form{background:#fff;padding:28px;border-radius:16px;box-shadow:0 2px 12px #0002;text-align:center;width:min(320px,90vw)}
 input,button{font-size:18px;padding:12px;width:100%;box-sizing:border-box;margin-top:12px;border-radius:10px;border:1px solid #bbb}
 button{background:#2ea44f;color:#fff;border:0;font-weight:700}#e{color:#c0392b;min-height:1.2em;margin-top:8px}</style></head>
-<body><form id="f"><h2>Math Climb</h2><div>Enter the family passcode</div>
+<body><form id="f"><h2>Climb Club</h2><div>Enter the family passcode</div>
 <input id="c" type="password" autocomplete="current-password" autofocus><div id="e"></div><button>Open</button></form>
 <script>f.onsubmit=async e=>{e.preventDefault();const r=await fetch('/login',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({code:c.value})});
 if(r.ok)location.reload();else{e.textContent='';document.getElementById('e').textContent='Not quite, try again';c.value='';}}</script></body></html>`;
