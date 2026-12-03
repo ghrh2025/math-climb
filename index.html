@@ -320,7 +320,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--pc);outline-off
 .bigpath small{display:block;font-size:.95rem;font-weight:600;opacity:.9}
 .bigpath:active{transform:translateY(4px);box-shadow:0 2px 0 color-mix(in srgb,var(--pc) 60%,#000)}
 .bigpath.done{background:var(--good)}
-.worlds{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:8px 0 18px}
+.worlds{display:grid;grid-template-columns:repeat(auto-fit,minmax(105px,1fr));gap:12px;margin:8px 0 18px}
 .worldbtn{background:var(--card);border:2px solid var(--line);border-radius:22px;padding:18px 12px;box-shadow:0 5px 0 var(--line);text-align:center;display:grid;gap:6px;justify-items:center}
 .worldbtn:active{transform:translateY(3px);box-shadow:0 2px 0 var(--line)}
 .worldbtn .wi{font-size:2.6rem;line-height:1}
@@ -331,6 +331,22 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--pc);outline-off
 .lvls{display:grid;gap:10px;margin:12px 0}
 .lvls .btn{text-align:left}
 .lvls .btn small{display:block;font-size:.85rem;font-weight:600;opacity:.9}
+
+/* ---- Español ---- */
+.listen{font-size:4rem;text-align:center;line-height:1.2}
+.hintline{text-align:center;color:var(--muted);font-weight:700;font-size:1.05rem;margin:4px 0}
+.speakbox{grid-column:1/-1;display:grid;gap:12px;justify-items:center;width:100%}
+.micbtn{width:120px;height:120px;border-radius:50%;font-size:3.4rem;background:var(--pc);color:#fff;box-shadow:0 6px 0 color-mix(in srgb,var(--pc) 60%,#000);border:0}
+.micbtn:active{transform:translateY(4px);box-shadow:0 2px 0 color-mix(in srgb,var(--pc) 60%,#000)}
+.micbtn.listening{background:var(--bad);animation:micpulse 1s infinite}
+@keyframes micpulse{50%{transform:scale(1.07)}}
+.heard{min-height:1.4em;font-weight:700;color:var(--muted);text-align:center}
+.bslots{grid-column:1/-1;min-height:64px;border:2px dashed var(--line);border-radius:16px;padding:8px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;width:100%;box-sizing:border-box}
+.btiles{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:10px;justify-content:center;width:100%}
+.tile{font-family:var(--display);font-weight:800;font-size:1.35rem;padding:10px 16px;border-radius:14px;background:var(--card);border:2px solid var(--line);box-shadow:0 4px 0 var(--line)}
+.tile.on{background:var(--goodbg);border-color:var(--good);box-shadow:0 4px 0 var(--good)}
+.tile:disabled{opacity:.6}
+.bph{color:var(--muted);font-weight:600}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 
@@ -395,6 +411,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--pc);outline-off
     <div class="worlds">
       <button class="worldbtn" id="wMath"><span class="wi">🔢</span><h3>Math</h3><small id="wMathSub"></small></button>
       <button class="worldbtn" id="wWords"><span class="wi">📖</span><h3>Words</h3><small id="wWordsSub"></small></button>
+      <button class="worldbtn" id="wEs"><span class="wi">🌎</span><h3>Español</h3><small id="wEsSub"></small></button>
     </div>
   </section>
 
@@ -493,6 +510,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--pc);outline-off
 <div id="streak" aria-hidden="true"></div>
 
 <script src="words.js"></script>
+<script src="spanish.js"></script>
 <script>
 (function(){
 const $=s=>document.querySelector(s);
@@ -890,7 +908,96 @@ const WK=window.makeWords({U,pick,shuffle,r});
 WK.SK.forEach(x=>SK.push(x));SK.forEach((x,i)=>IDX[x.id]=i);
 const ALLW=SK.map((x,i)=>i).filter(i=>i>=NM);
 const MODW=WK.MODULES;MODW.forEach(M=>M.pool=M.ids.map(id=>IDX[id]).sort((a,b)=>a-b));
-function setWorld(w){P.world=w;ALL=w==='words'?ALLW:ALLM;MODULES=w==='words'?MODW:MODM}
+/* ---------- Español world (Habla): words, recordings, speaking, plus new units ---------- */
+const NW=SK.length;
+const SRECOG=window.SpeechRecognition||window.webkitSpeechRecognition;
+const ES=window.makeSpanish({pick,shuffle,r,SR:!!SRECOG});
+ES.SK.forEach(x=>SK.push(x));SK.forEach((x,i)=>IDX[x.id]=i);
+const ALLS=SK.map((x,i)=>i).filter(i=>i>=NW);
+const MODS=ES.MODULES;MODS.forEach(M=>M.pool=M.ids.map(id=>IDX[id]).sort((a,b)=>a-b));
+const poolOf=si=>si<NM?ALLM:si<NW?ALLW:ALLS;
+function setWorld(w){P.world=w;ALL=w==='words'?ALLW:w==='es'?ALLS:ALLM;MODULES=w==='words'?MODW:w==='es'?MODS:MODM}
+const isES=q=>!!(q.es||q.esAfter||q.esWrong||q.kind);
+const esAfterText=q=>q.esAfter||q.es||null;
+/* Spanish audio: your recording first, then Google voice, then the device voice (same chain Habla used) */
+let ESREC=null,ESLOAD=null,esAudio=null;
+const normES=t=>String(t).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[¿?¡!.,…]/g,'').replace(/\s+/g,' ').trim();
+function loadESRec(){if(ESLOAD)return ESLOAD;ESLOAD=fetch('es-recordings.json').then(r=>r.ok?r.json():[]).then(a=>{ESREC={};a.forEach(c=>{ESREC[normES(c.word)]=c.audio})}).catch(()=>{ESREC={}});return ESLOAD}
+function stopES(){try{if(esAudio){esAudio.pause();esAudio=null}speechSynthesis.cancel()}catch(e){}}
+async function playES(text,onEnd){
+  stopES();await loadESRec();
+  let done=false;const fin=()=>{if(done)return;done=true;esAudio=null;if(onEnd)onEnd()};
+  const clip=ESREC&&ESREC[normES(text)];
+  const viaTTS=()=>{
+    const a=new Audio();esAudio=a;a.onended=fin;
+    a.onerror=()=>devVoice();
+    a.src='https://translate.google.com/translate_tts?ie=UTF-8&tl=es&client=tw-ob&ttsspeed=0.24&q='+encodeURIComponent(text);
+    a.play().catch(()=>devVoice());
+    setTimeout(()=>{if(a.paused&&a.readyState<3){a.pause();devVoice()}},5000)};
+  const devVoice=()=>{if(done)return;try{const u=new SpeechSynthesisUtterance(text);u.lang='es-MX';u.rate=.7;const vs=speechSynthesis.getVoices();const v=vs.find(v=>v.lang.startsWith('es')&&/paulina|jorge|monica|natural|premium|enhanced/i.test(v.name))||vs.find(v=>v.lang==='es-MX')||vs.find(v=>v.lang.startsWith('es'));if(v)u.voice=v;u.onend=fin;speechSynthesis.speak(u)}catch(e){fin()}};
+  if(clip){const a=new Audio(clip);esAudio=a;a.onended=fin;a.onerror=viaTTS;a.play().catch(viaTTS)}else viaTTS();
+}
+/* speaking check: very forgiving for kids (ported from Habla) */
+const lev=(a,b)=>{const m=a.length,n=b.length,dp=Array.from({length:m+1},()=>Array(n+1).fill(0));for(let i=0;i<=m;i++)dp[i][0]=i;for(let j=0;j<=n;j++)dp[0][j]=j;for(let i=1;i<=m;i++)for(let j=1;j<=n;j++)dp[i][j]=Math.min(dp[i-1][j]+1,dp[i][j-1]+1,dp[i-1][j-1]+(a[i-1]!==b[j-1]?1:0));return dp[m][n]};
+function matchSpeech(heard,w){
+  const exp=normES(w.es),acc=[exp].concat((w.alt||[]).map(normES));
+  for(const h of heard){const n=normES(h),hw=n.split(' ');
+    for(const a of acc){
+      if(n===a||n.includes(a)||a.includes(n)||hw.some(x=>x===a))return true;
+      const md=a.length<=3?3:a.length<=7?4:5;if(lev(n,a)<=md)return true;
+      if(hw.some(x=>lev(x,a)<=Math.min(3,Math.ceil(a.length*.6))))return true;
+      if(a.length>=2&&a.length<=5){const p2=a.slice(0,2),p3=a.slice(0,3);if(hw.some(x=>x.startsWith(p2)&&x.length<=a.length+4))return true;if(a.length>=3&&hw.some(x=>x.startsWith(p3)))return true}
+      if(a.includes(' ')){const ew=a.split(' ');if(ew.filter(e=>hw.some(x=>lev(x,e)<=2)).length>=Math.ceil(ew.length*.5))return true}}
+    if(exp.length>=2&&hw.some(x=>x.startsWith(exp.slice(0,2))&&x.length<=exp.length+4))return true;
+    if(exp.length<=3&&hw.some(x=>x.startsWith(exp)||x.endsWith(exp)||(x.length<=6&&lev(x,exp)<=2)))return true}
+  return false}
+let rec=null;
+function stopRec(){if(rec){try{rec.stop()}catch(e){}rec=null}}
+function buildSpeak(an,q){
+  an.classList.remove('longans');an.style.gridTemplateColumns='1fr';
+  an.innerHTML=`<div class="speakbox"><button class="micbtn" id="micBtn" aria-label="Tap, then say it">🎤</button><div class="heard" id="heardTxt">Tap the mic and say it</div><div class="toolrow" style="margin:0"><button class="btn ghost" id="hearBtn">Hear it</button><button class="btn ghost" id="skipSp">Skip</button></div></div>`;
+  const mic=$('#micBtn'),hd=$('#heardTxt');let on=false;
+  const done=ok=>{stopRec();on=false;mic.disabled=true;answer(mic,ok?'__ok':'__no')};
+  mic.onclick=()=>{
+    if(on){stopRec();on=false;mic.classList.remove('listening');return}
+    stopES();stopRec();rec=new SRECOG();rec.lang='es-419';rec.interimResults=false;rec.maxAlternatives=10;rec.continuous=false;
+    let got=false;on=true;mic.classList.add('listening');hd.textContent='Listening... say it now!';
+    rec.onresult=e=>{got=true;const heard=[...e.results[0]].map(x=>x.transcript);on=false;mic.classList.remove('listening');hd.textContent='You said: "'+heard[0]+'"';done(matchSpeech(heard,q.w))};
+    rec.onerror=e=>{on=false;mic.classList.remove('listening');hd.textContent=e.error==='not-allowed'?'The mic is blocked. Allow it in the browser settings, or tap Skip.':e.error==='no-speech'?"I didn't hear anything. Try again, or tap Skip.":'Tap the mic to try again, or tap Skip.'};
+    rec.onend=()=>{if(on&&!got){on=false;mic.classList.remove('listening');hd.textContent="I didn't catch that. Try again, or tap Skip."}};
+    try{rec.start()}catch(e){on=false;mic.classList.remove('listening');hd.textContent='Could not start the mic. Tap Skip.'}};
+  $('#hearBtn').onclick=()=>playES(q.esWrong);
+  $('#skipSp').onclick=()=>{if(R.cur.done)return;stopRec();R.cur.done=true;playES(q.esWrong,()=>{R.cur.done=false;next()})};
+}
+function buildTiles(an,q){
+  an.classList.remove('longans');an.style.gridTemplateColumns='1fr';
+  let placed=[],pool=q.tiles.map((t,i)=>({t,i}));
+  const draw=()=>{
+    an.innerHTML=`<div class="bslots">${placed.map(x=>`<button class="tile on" data-i="${x.i}">${esc(x.t)}</button>`).join('')||'<span class="bph">Tap the words in order</span>'}</div><div class="btiles">${pool.map(x=>`<button class="tile" data-i="${x.i}">${esc(x.t)}</button>`).join('')}</div><div class="toolrow" style="margin:0"><button class="btn" id="bCheck" ${placed.length?'':'disabled'}>Check</button></div>`;
+    an.querySelectorAll('.bslots .tile').forEach(b=>b.onclick=()=>{const k=placed.findIndex(x=>x.i==b.dataset.i);pool.push(placed.splice(k,1)[0]);draw()});
+    an.querySelectorAll('.btiles .tile').forEach(b=>b.onclick=()=>{const k=pool.findIndex(x=>x.i==b.dataset.i);placed.push(pool.splice(k,1)[0]);draw()});
+    $('#bCheck').onclick=e=>{const ok=placed.map(x=>x.t.toLowerCase()).join(' ')===q.toks.map(x=>x.toLowerCase()).join(' ');answer(e.currentTarget,ok?'__ok':'__no')}};
+  draw();
+}
+/* Habla's stars and finished topics carry over once per kid (only the new stars are added each time) */
+let hablaCache=null;const HDONE=new Set();
+async function importHabla(){
+  if(!P)return;
+  try{
+    if(!hablaCache){const rs=await fetch('/api/habla');if(!rs.ok)return;hablaCache=(await rs.json()).data||{}}
+    const key=Object.keys(hablaCache).find(k=>k.toLowerCase()===P.name.toLowerCase());if(!key)return;const h=hablaCache[key];
+    const add=Math.max(0,(h.stars||0)-(P.hStars||0));if(add){P.stars=(P.stars||0)+add;P.hStars=h.stars}
+    for(const t in (h.skills||{})){const T=ES.D[t];if(!T)continue;if(((h.skills[t].mastered)||[]).length>=Math.ceil(T.words.length*.8))st(P,'s_'+t).m=true}
+    save();
+  }catch(e){}
+}
+function askEsLevel(cb){
+  const L=[['off','Not yet','Skip Español for now'],['K','Just starting','Colors, numbers, animals'],['1','Knows the basics','Food, clothes, the house'],['2','Knows a lot of words','Verbs, el and la'],['3','Ready for sentences','Building and verb forms']];
+  $('#overBox').innerHTML=`<h2>Where is ${esc(P.name)} with Spanish?</h2><div class="lvls">${L.map(l=>`<button class="btn" data-g="${l[0]}">${l[1]}<small>${l[2]}</small></button>`).join('')}</div><p class="hint">Pick the closest. The game adjusts by itself. You can change it later.</p>`;
+  $('#over').hidden=false;
+  document.querySelectorAll('.lvls .btn').forEach(b=>b.onclick=()=>{const g=b.dataset.g;P.sstart=g;if(g!=='off')SK.forEach((x,i)=>{if(i>=NW&&GR[x.g]<GR[g])st(P,x.id).m=true});save();$('#over').hidden=true;cb()});
+}
+const esOn=()=>P.sstart&&P.sstart!=='off';
 
 /* ---------- adaptive engine ----------
    Frontier = first unmastered skill. ~70% frontier, ~30% review.
@@ -1256,7 +1363,7 @@ const HAND=`<svg viewBox="0 0 64 64" class="hand" aria-hidden="true"><path d="M2
 const SPK=`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16.5 8.5a5 5 0 010 7M19 6a8.5 8.5 0 010 12"/></svg>`;
 function clearTimers(){if(!R)return;clearTimeout(R.tNext);clearTimeout(R.tIdle)}
 function startRound(pool,name,opts){clearTimers();pool=pool||ALL;name=name||'Climb';ROUND=(opts&&opts.n)||10;
-  R={i:0,res:[],hist:[],ups:[],pool,name,streak:0,path:!!(opts&&opts.path),review:!(opts&&opts.path)&&frontier(P,pool)<0};
+  R={i:0,res:[],hist:[],ups:[],pool,name,streak:0,path:!!(opts&&opts.path),pools:(opts&&opts.pools)||null,review:!(opts&&opts.path)&&frontier(P,pool)<0};
   $('#roundName').textContent=name+(R.review&&name!=='Climb'?' · review':'');go('play');
   if(!P.buddy)return pickBuddy(next);next()}
 function drawProg(){
@@ -1269,18 +1376,19 @@ function renderAnswers(box,q,onPick){
 }
 function next(){
   clearTimers();if(R.i>=ROUND)return endRound();
-  const si=R.path?chooseSkill(P,R.i%2===0?ALLM:ALLW):chooseSkill(P,R.pool);const q=SK[si].f();R.cur={si,q,t0:performance.now(),done:false};
+  const si=R.path?chooseSkill(P,R.pools[R.i%R.pools.length]):chooseSkill(P,R.pool);const q=SK[si].f();R.cur={si,q,t0:performance.now(),done:false};
   drawProg();
   $('#skName').textContent=SK[si].n;const qt=$('#qText');qt.textContent=q.q;qt.className='q'+(q.q.length>24?' story':q.q.length>14?' long':'');
   $('#qVis').innerHTML=q.vis||'';$('#fb').innerHTML='';
   const bigSpk=$('#qVis .cic.big');if(bigSpk){bigSpk.setAttribute('role','button');bigSpk.setAttribute('aria-label','Hear it again');bigSpk.style.cursor='pointer';bigSpk.onclick=()=>speak(q.say||q.q)}
-  const an=$('#answers');an.classList.remove('nudge');renderAnswers(an,q,answer);
+  const an=$('#answers');an.classList.remove('nudge');stopRec();
+  if(q.kind==='speak')buildSpeak(an,q);else if(q.kind==='build')buildTiles(an,q);else renderAnswers(an,q,answer);
   buddySay('');
   if(!P.coached)return coach();
   ask();
 }
 function ask(){
-  if(P.read)speak(R.cur.q.say||R.cur.q.q);
+  if(R.cur.q.es)playES(R.cur.q.es);else if(P.read)speak(R.cur.q.say||R.cur.q.q);
   /* little ones who stall: after a while, read it again and wiggle the answers */
   if(isKid(P))R.tIdle=setTimeout(()=>{if(R.cur.done)return;$('#answers').classList.add('nudge');buddySay('Tap an answer!');if(P.read)speak((R.cur.q.say||R.cur.q.q)+' Tap an answer.')},14000);
 }
@@ -1293,9 +1401,9 @@ const CHEERS=['Yes!','Nice!','You got it!','Great job!','Awesome!','Super!','Woo
 function answer(btn,o){
   const c=R.cur;if(c.done)return;c.done=true;clearTimers();$('#answers').classList.remove('nudge');
   const ok=o===c.q.a;const ms=performance.now()-c.t0;
-  document.querySelectorAll('#answers .ans').forEach(b=>{b.disabled=true;if(b.dataset.v===c.q.a&&ok)b.classList.add('right')});
+  document.querySelectorAll('#answers button').forEach(b=>{b.disabled=true});document.querySelectorAll('#answers .ans').forEach(b=>{if(b.dataset.v===c.q.a&&ok)b.classList.add('right')});
   const wasDone=frontier(P,R.pool)<0;
-  const ev=record(P,c.si,ok,ms,R.path?(c.si>=NM?ALLW:ALLM):R.pool);if(ev)R.ups.push(ev.up);R.res.push(ok);R.hist.push({q:c.q,si:c.si,pick:o,ok});R.i++;drawProg();
+  const ev=record(P,c.si,ok,ms,R.path?poolOf(c.si):R.pool);if(ev)R.ups.push(ev.up);R.res.push(ok);R.hist.push({q:c.q,si:c.si,pick:o,ok});R.i++;drawProg();
   const finished=!wasDone&&frontier(P,R.pool)<0;if(finished)R.finished=true;
   const spoken=(c.q.lab&&c.q.lab[c.q.a])||c.q.a;
   R.after=()=>finished?finishGame(next):ev?celebrate(ev,next):next();
@@ -1304,13 +1412,13 @@ function answer(btn,o){
     const milestone=[3,5,7,10].includes(R.streak);const w=pick(CHEERS);
     $('#fb').innerHTML=`<span class="yay">${milestone?R.streak+' in a row!':w}</span>`;buddySay(milestone?`${R.streak} in a row!`:w,'hop');
     if(milestone)streakBanner(R.streak);
-    if(P.read)speak(milestone?`${R.streak} in a row!`:w,'cheer');R.tNext=setTimeout(R.after,milestone?1700:1300)}
+    if(P.read&&!isES(c.q))speak(milestone?`${R.streak} in a row!`:w,'cheer');if(esAfterText(c.q))setTimeout(()=>playES(esAfterText(c.q)),450);R.tNext=setTimeout(R.after,(milestone?1700:1300)+(esAfterText(c.q)?700:0))}
   else{R.streak=0;sfx('no');btn.classList.add('wrong');document.querySelectorAll('#answers .ans').forEach(b=>{if(b.dataset.v===c.q.a)b.classList.add('right')});
     buddySay(pick(['Almost!','Good try!','You can do it!','Let\'s look!']),'droop');
-    $('#fb').innerHTML=`<p>${c.q.oh?'It\'s the green one.':'It\'s '+esc(c.q.a)+'.'}</p><button class="btn" id="nextBtn">Next</button>`;
+    $('#fb').innerHTML=`<p>${c.q.fbEs?'It\'s '+esc(c.q.fbEs)+'.':c.q.oh?'It\'s the green one.':'It\'s '+esc(c.q.a)+'.'}</p><button class="btn" id="nextBtn">Next</button>`;
     const go2=()=>{clearTimers();R.after()};$('#nextBtn').onclick=go2;
     /* move on by itself so a 5-year-old is never stuck; Next skips the wait */
-    R.tNext=setTimeout(go2,4200);if(P.read)speak(`Good try. It's ${spoken}.`,'calm');}
+    R.tNext=setTimeout(go2,4800);if(isES(c.q))setTimeout(()=>playES(c.q.esWrong||c.q.esAfter||c.q.es||clean(c.q.a)),400);else if(P.read)speak(`Good try. It's ${spoken}.`,'calm');}
 }
 /* Look back at any finished question in this round: same picture, their pick in red or green, the right answer, and Hear it. */
 function review(k,back){
@@ -1362,8 +1470,8 @@ function endRound(quiet){
   document.querySelectorAll('.lb').forEach(b=>b.onclick=()=>review(+b.dataset.k,()=>endRound(true)));
   $('#againBtn').onclick=()=>{$('#over').hidden=true;startRound(R.pool,R.name)};$('#mapBtn').onclick=()=>{$('#over').hidden=true;go('map')};
 }
-$('#quitBtn').onclick=()=>{clearTimers();try{speechSynthesis.cancel()}catch(e){}$('#over').hidden=true;go(R&&R.path?'world':'map')};
-$('#sayBtn').onclick=()=>{if(R&&R.cur)speak(R.cur.q.say||R.cur.q.q)};
+$('#quitBtn').onclick=()=>{stopRec();stopES();clearTimers();try{speechSynthesis.cancel()}catch(e){}$('#over').hidden=true;go(R&&R.path?'world':'map')};
+$('#sayBtn').onclick=()=>{if(R&&R.cur){const q=R.cur.q;if(q.es)playES(q.es);else speak(q.say||q.q)}};
 
 /* ---------- days, streaks, weekly chest, family streak ---------- */
 const dkey=d=>{d=d||new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
@@ -1421,10 +1529,14 @@ function renderWorld(){
   const mf=frontier(P,ALLM),wf=frontier(P,ALLW);
   $('#wMathSub').textContent=mf>=0?SK[mf].n:'All done!';
   $('#wWordsSub').textContent=!P.wstart?'Tap to start':wf>=0?SK[wf].n:'All done!';
+  const sf=frontier(P,ALLS);$('#wEsSub').textContent=!P.sstart?'Tap to start':P.sstart==='off'?'Off. Tap to turn on':sf>=0?SK[sf].n:'All done!';
+  if(!HDONE.has(P.id)){HDONE.add(P.id);importHabla().then(()=>{if(!$('#world').hidden){$('#wStars').textContent=P.stars||0;renderWorld()}})}
 }
+const clean=t=>String(t).replace(/[¿¡…?!.,]/g,'').trim();
 $('#wMath').onclick=()=>{setWorld('math');go('map')};
+$('#wEs').onclick=()=>{const go2=()=>{setWorld('es');go('map')};if(!P.sstart)askEsLevel(()=>esOn()?go2():renderWorld());else if(!esOn())askEsLevel(()=>esOn()?go2():renderWorld());else go2()};
 $('#wWords').onclick=()=>ensureWords(()=>{setWorld('words');go('map')});
-$('#pathBtn').onclick=()=>ensureWords(()=>startRound(ALLM.concat(ALLW),'Daily Path',{path:true,n:6}));
+$('#pathBtn').onclick=()=>ensureWords(()=>{const go2=()=>{const pools=[ALLM];if(P.wstart&&P.wstart!=='off')pools.push(ALLW);if(esOn())pools.push(ALLS);startRound([].concat(...pools),'Daily Path',{path:true,n:6,pools});if(esOn())loadESRec()};if(!P.sstart)askEsLevel(go2);else go2()});
 function endPath(quiet){
   clearTimers();buddySay('');const ok=R.res.filter(Boolean).length;
   if(!R.ended){R.ended=true;R.got=awardStickers(ok===ROUND?2:1);R.day=markDay(P);P.pathDone=dkey();save()}

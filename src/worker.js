@@ -66,6 +66,11 @@ export default {
     }
     if (await authed(request, env)) {
       if (url.pathname === '/api/sync') return syncRoute(request, env, 'mathclimb');
+      if (url.pathname === '/api/habla') { /* read-only: Habla's stars and finished topics, imported once per kid into the Español world */
+        if (!env.HABLA_DB) return new Response(JSON.stringify({ data: null }), { headers: { 'content-type': 'application/json' } });
+        const row = await env.HABLA_DB.prepare('SELECT data FROM kv WHERE app = ?').bind('habla').first();
+        return new Response(JSON.stringify({ data: row ? JSON.parse(row.data) : null }), { headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } });
+      }
       return env.ASSETS.fetch(request);
     }
     const wantsPage = (request.headers.get('accept') || '').includes('text/html');

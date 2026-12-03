@@ -4,5 +4,8 @@
   "compatibility_date": "2025-09-01",
   "assets": { "directory": "./", "binding": "ASSETS", "run_worker_first": true },
   "observability": { "enabled": true },
-  "d1_databases": [{ "binding": "DB", "database_name": "mathclimb-sync", "database_id": "fb035ba9-ccab-490c-bb8c-63cd1138ce14" }]
+  "d1_databases": [
+    { "binding": "DB", "database_name": "mathclimb-sync", "database_id": "fb035ba9-ccab-490c-bb8c-63cd1138ce14" },
+    { "binding": "HABLA_DB", "database_name": "habla-sync", "database_id": "d432d7c2-81ff-49f6-8856-4bc0ec4e2d40" }
+  ]
 }
