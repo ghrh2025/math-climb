@@ -1,0 +1,40 @@
+// Passcode gate for Habla. Everything (page + recordings) needs the cookie. Fails closed if secrets are missing.
+const enc = new TextEncoder();
+async function hmac(secret, msg) {
+  const key = await crypto.subtle.importKey('raw', enc.encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  const sig = new Uint8Array(await crypto.subtle.sign('HMAC', key, enc.encode(msg)));
+  return [...sig].map(b => b.toString(16).padStart(2, '0')).join('');
+}
+function same(a, b) { if (a.length !== b.length) return false; let d = 0; for (let i = 0; i < a.length; i++) d |= a.charCodeAt(i) ^ b.charCodeAt(i); return d === 0; }
+async function authed(request, env) {
+  if (!env.PASSCODE || !env.SESSION_SECRET) return false;
+  const m = /(?:^|;\s*)mathclimb_auth=(\d+)\.([0-9a-f]+)/.exec(request.headers.get('cookie') || '');
+  if (!m || Number(m[1]) < Date.now()) return false;
+  return same(m[2], await hmac(env.SESSION_SECRET, 'exp:' + m[1]));
+}
+const LOGIN = `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Habla</title>
+<style>body{font-family:system-ui;background:#f4f7f5;display:flex;min-height:100vh;align-items:center;justify-content:center;margin:0}
+form{background:#fff;padding:28px;border-radius:16px;box-shadow:0 2px 12px #0002;text-align:center;width:min(320px,90vw)}
+input,button{font-size:18px;padding:12px;width:100%;box-sizing:border-box;margin-top:12px;border-radius:10px;border:1px solid #bbb}
+button{background:#2ea44f;color:#fff;border:0;font-weight:700}#e{color:#c0392b;min-height:1.2em;margin-top:8px}</style></head>
+<body><form id="f"><h2>Math Climb</h2><div>Enter the family passcode</div>
+<input id="c" type="password" autocomplete="current-password" autofocus><div id="e"></div><button>Open</button></form>
+<script>f.onsubmit=async e=>{e.preventDefault();const r=await fetch('/login',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({code:c.value})});
+if(r.ok)location.reload();else{e.textContent='';document.getElementById('e').textContent='Not quite, try again';c.value='';}}</script></body></html>`;
+export default {
+  async fetch(request, env) {
+    const url = new URL(request.url);
+    if (url.pathname === '/login' && request.method === 'POST') {
+      let code = ''; try { code = String((await request.json()).code || ''); } catch {}
+      const ok = env.PASSCODE && env.SESSION_SECRET && same(await hmac('cmp', code), await hmac('cmp', env.PASSCODE));
+      if (!ok) { await new Promise(r => setTimeout(r, 600)); return new Response('no', { status: 401 }); }
+      const exp = String(Date.now() + 365 * 86400000);
+      const sig = await hmac(env.SESSION_SECRET, 'exp:' + exp);
+      return new Response('ok', { headers: { 'set-cookie': `mathclimb_auth=${exp}.${sig}; Max-Age=31536000; Path=/; HttpOnly; Secure; SameSite=Lax` } });
+    }
+    if (await authed(request, env)) return env.ASSETS.fetch(request);
+    const wantsPage = (request.headers.get('accept') || '').includes('text/html');
+    return wantsPage ? new Response(LOGIN, { status: 401, headers: { 'content-type': 'text/html;charset=utf-8', 'cache-control': 'no-store' } })
+                     : new Response('Unauthorized', { status: 401 });
+  }
+};

@@ -1,6 +1,26 @@
 <!doctype html>
 <html lang="en">
 <head>
+<script>
+// ONE-TIME MOVE: old GitHub Pages address -> Cloudflare. Carries each kid's progress.
+(function(){
+  var NEW='https://math-climb.reciprocity-holdings-llc.workers.dev/',K='mathclimb.v1';
+  try{
+    if(/github\.io$/.test(location.hostname)){
+      var b=document.createElement('div');
+      b.style.cssText='position:fixed;left:0;right:0;bottom:0;z-index:99999;background:#2ea44f;color:#fff;padding:14px;text-align:center;font:700 16px system-ui';
+      var a=document.createElement('a');a.textContent='Math Climb has a new home. Tap here to move (keeps all progress)';a.style.cssText='color:#fff;text-decoration:underline';a.href=NEW;
+      a.onclick=function(){var d=localStorage.getItem(K);if(d)a.href=NEW+'#migrate='+encodeURIComponent(btoa(unescape(encodeURIComponent(d))));};
+      b.appendChild(a);document.addEventListener('DOMContentLoaded',function(){document.body.appendChild(b);});
+    } else if(location.hash.indexOf('#migrate=')===0){
+      var d=decodeURIComponent(escape(atob(decodeURIComponent(location.hash.slice(9)))));JSON.parse(d);
+      if(!localStorage.getItem(K)){localStorage.setItem(K,d);}
+      history.replaceState(null,'',location.pathname);location.reload();
+    }
+  }catch(e){}
+})();
+</script>
+
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
