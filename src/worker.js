@@ -1,4 +1,4 @@
-// Passcode gate for Habla. Everything (page + recordings) needs the cookie. Fails closed if secrets are missing.
+// Passcode gate for Brain Climb. Everything except the Home Screen icons and manifest needs the cookie. Fails closed if secrets are missing.
 const enc = new TextEncoder();
 async function hmac(secret, msg) {
   const key = await crypto.subtle.importKey('raw', enc.encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
@@ -12,12 +12,12 @@ async function authed(request, env) {
   if (!m || Number(m[1]) < Date.now()) return false;
   return same(m[2], await hmac(env.SESSION_SECRET, 'exp:' + m[1]));
 }
-const LOGIN = `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Habla</title>
+const LOGIN = `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Brain Climb</title><meta name="apple-mobile-web-app-title" content="Brain Climb"><meta name="apple-mobile-web-app-capable" content="yes"><link rel="apple-touch-icon" href="/icon-180.png"><link rel="manifest" href="/manifest.webmanifest">
 <style>body{font-family:system-ui;background:#f4f7f5;display:flex;min-height:100vh;align-items:center;justify-content:center;margin:0}
 form{background:#fff;padding:28px;border-radius:16px;box-shadow:0 2px 12px #0002;text-align:center;width:min(320px,90vw)}
 input,button{font-size:18px;padding:12px;width:100%;box-sizing:border-box;margin-top:12px;border-radius:10px;border:1px solid #bbb}
 button{background:#2ea44f;color:#fff;border:0;font-weight:700}#e{color:#c0392b;min-height:1.2em;margin-top:8px}</style></head>
-<body><form id="f"><h2>Climb Club</h2><div>Enter the family passcode</div>
+<body><form id="f"><h2>Brain Climb</h2><div>Enter the family passcode</div>
 <input id="c" type="password" autocomplete="current-password" autofocus><div id="e"></div><button>Open</button></form>
 <script>f.onsubmit=async e=>{e.preventDefault();const r=await fetch('/login',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({code:c.value})});
 if(r.ok)location.reload();else{e.textContent='';document.getElementById('e').textContent='Not quite, try again';c.value='';}}</script></body></html>`;
@@ -64,6 +64,8 @@ export default {
       const sig = await hmac(env.SESSION_SECRET, 'exp:' + exp);
       return new Response('ok', { headers: { 'set-cookie': `mathclimb_auth=${exp}.${sig}; Max-Age=31536000; Path=/; HttpOnly; Secure; SameSite=Lax` } });
     }
+    // Home Screen icon and manifest hold no kid data; iOS fetches them without the cookie, so serve them before the gate.
+    if (['/icon-180.png', '/icon-512.png', '/icon.svg', '/manifest.webmanifest'].includes(url.pathname)) return env.ASSETS.fetch(request);
     if (await authed(request, env)) {
       if (url.pathname === '/api/sync') return syncRoute(request, env, 'mathclimb');
       if (url.pathname === '/api/habla') { /* read-only: Habla's stars and finished topics, imported once per kid into the Español world */
