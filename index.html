@@ -123,7 +123,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--pc);outline-off
 /* Play */
 .prog{display:flex;gap:6px;flex:1}
 .prog i{flex:1;height:12px;border-radius:99px;background:var(--line)}
-.prog i.ok{background:var(--good)}.prog i.no{background:var(--bad)}.prog i.on{background:var(--pc)}
+.prog i.ok{background:var(--good)}.prog i.no{background:var(--bad)}.prog i.on{background:var(--muted)}
 .qcard{background:var(--card);border:2px solid var(--line);border-radius:26px;padding:20px 18px;text-align:center;display:grid;gap:16px;justify-items:center}
 .qrow{display:flex;align-items:center;gap:10px;justify-content:center;flex-wrap:wrap}
 .q{font-family:var(--display);font-weight:800;font-size:clamp(2rem,8vw,3rem);line-height:1.1;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
@@ -282,6 +282,14 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--pc);outline-off
 .stk.wig{animation:hop .6s ease}
 .stickbtn{display:flex;align-items:center;gap:4px;font-family:var(--display);font-weight:700;font-size:1.2rem;background:var(--card);border:2px solid var(--line);border-radius:14px;padding:6px 10px}
 .stickbtn span:first-child{font-size:1.4rem}
+.mestats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-bottom:20px}
+.mestat{background:var(--card);border:2px solid var(--line);border-radius:18px;padding:12px;display:grid;gap:2px;justify-items:center;text-align:center}
+.mestat .e{font-size:2rem;line-height:1}.mestat b{font-family:var(--display);font-size:1.6rem}.mestat small{color:var(--muted);font-size:.85rem}
+.metro{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-bottom:20px}
+.metr{background:var(--card);border:2px solid var(--line);border-radius:18px;padding:12px;display:grid;gap:4px;justify-items:center;text-align:center}
+.metr .e{font-size:2.2rem;line-height:1}.metr b{font-size:.95rem}.metr small{color:var(--muted);font-size:.8rem}
+.metr.no{opacity:.45;border-style:dashed}.metr.no .e{filter:grayscale(1)}
+.mebook{margin-bottom:24px}
 .avatar.hasbud{font-size:2.2rem!important}
 #mAv{cursor:pointer}
 .budbig{font-size:84px;line-height:1;animation:hop 1.2s ease 1}
@@ -395,6 +403,20 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--pc);outline-off
     </form>
   </section>
 
+  <!-- ME (profile: stickers, trophies, streaks) -->
+  <section id="me" hidden>
+    <div class="top">
+      <button class="iconbtn" data-go="world" aria-label="Back"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+      <div class="avatar" id="meAv" style="width:56px;height:56px;font-size:1.8rem"></div>
+      <h2 id="meName" style="font-size:1.8rem"></h2>
+    </div>
+    <div class="mestats" id="meStats"></div>
+    <h3 class="sect">Trophies</h3>
+    <div class="metro" id="meTro"></div>
+    <h3 class="sect" id="meStH">Stickers</h3>
+    <div class="sbook mebook" id="meBook"></div>
+  </section>
+
   <!-- WORLD -->
   <section id="world" hidden>
     <div class="top">
@@ -402,6 +424,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--pc);outline-off
       <div class="avatar" id="wAv" style="width:46px;height:46px;font-size:1.4rem"></div>
       <h2 id="wName" style="font-size:1.8rem"></h2>
       <span class="sp"></span>
+      <button class="stickbtn" id="meBtn" aria-label="My trophies and stickers"><span>🏆</span><span>Me</span></button>
       <span class="stars"><svg viewBox="0 0 24 24"><path d="M12 2l2.9 6.6 7.1.6-5.4 4.7 1.6 7L12 17.3 5.8 21l1.6-7L2 9.2l7.1-.6z"/></svg><span id="wStars">0</span></span>
     </div>
     <div class="streakcard" id="wStreak"></div>
@@ -1215,8 +1238,8 @@ $('#ghTokChange').onclick=()=>{ghTokSet('');ghUi()};
 $('#myVoiceChk').onchange=e=>{DB.myVoice=e.target.checked;save();speak('Great job!','cheer')};
 
 /* ---------- navigation (rec added) ---------- */
-const SECTIONS=['home','add','world','map','play','grid','rec'];
-function go(id){SECTIONS.forEach(s=>$('#'+s).hidden=s!==id);$('#buddy').hidden=id!=='play'||!(P&&P.buddy);window.scrollTo(0,0);if(id==='home')renderHome();if(id==='map')renderMap();if(id==='world')renderWorld();if(id==='add')renderAdd();if(id==='grid')renderGrid();if(id==='rec')renderRecList()}
+const SECTIONS=['home','add','world','map','play','grid','rec','me'];
+function go(id){SECTIONS.forEach(s=>$('#'+s).hidden=s!==id);$('#buddy').hidden=id!=='play'||!(P&&P.buddy);window.scrollTo(0,0);if(id==='home')renderHome();if(id==='map')renderMap();if(id==='world')renderWorld();if(id==='add')renderAdd();if(id==='grid')renderGrid();if(id==='rec')renderRecList();if(id==='me')renderMe()}
 document.querySelectorAll('[data-go]').forEach(b=>b.addEventListener('click',()=>go(b.dataset.go)));
 function setColor(c){document.documentElement.style.setProperty('--pc',c||COLORS[0]);document.documentElement.style.setProperty('--pcsoft',`color-mix(in srgb, ${c||COLORS[0]} 16%, var(--card))`)}
 
@@ -1294,7 +1317,28 @@ function renderMap(quiet){
   if(!P.buddy){pickBuddy(()=>renderMap(true));return}
   if(kid&&P.read&&!quiet)speak(`Hi ${P.name}! Tap Play. Or pick a game.`,'cheer');
 }
-$('#stickBtn').onclick=()=>stickerBook();
+$('#stickBtn').onclick=()=>go('me');
+$('#meBtn').onclick=()=>go('me');
+/* Profile: everything a kid has earned, in one place. */
+function renderMe(){
+  if(!P)return go('home');setColor(P.color);
+  $('#meAv').style.background=P.buddy?`color-mix(in srgb, ${P.color} 25%, var(--card))`:P.color;$('#meAv').textContent=P.buddy||(P.name[0]||'?').toUpperCase();
+  $('#meName').textContent=P.name;
+  const s=streakNow(P),d=P.sd||{},best=Math.max(d.best||0,s.n),have=P.stickers||[];
+  const chests=Math.max(P.chests||0,P.wk&&P.wk.chest?1:0);
+  const W=[['🔢','Math',ALLM,MODM],['📖','Words',ALLW,MODW]];if(esOn())W.push(['🌎','Español',ALLS,MODS]);
+  const stat=(e,v,l)=>`<div class="mestat"><span class="e">${e}</span><b>${v}</b><small>${l}</small></div>`;
+  $('#meStats').innerHTML=stat('⭐',P.stars||0,'stars')+stat('🐾',have.length,'stickers')+stat(tierOf(s.n)||'🔥',s.n,'day streak now')+stat('🏅',best,'best streak')+(d.fz?stat('🧊',d.fz,'streak freezes'):'')+(chests?stat('🎁',chests,'weekly chests'):'')
+    +W.map(([e,n,pool])=>stat(e,masteredCount(P,pool),`${n} skills learned`)).join('');
+  const T=[];
+  [[3,'🔥','3 day streak'],[7,'⚡','7 day streak'],[14,'🌟','14 day streak'],[30,'👑','30 day streak']].forEach(([n,e,l])=>T.push([best>=n,e,l,best>=n?'Earned!':`${best} of ${n} days`]));
+  W.forEach(([e,n,pool,mods])=>{mods.filter(M=>M.pool&&M.pool.length).forEach(M=>{const mc=masteredCount(P,M.pool);T.push([mc===M.pool.length,'🏆',`${n}: ${M.n}`,mc===M.pool.length?'Finished!':`${mc} of ${M.pool.length} skills`])})});
+  T.sort((a,b)=>b[0]-a[0]);
+  $('#meTro').innerHTML=T.map(([ok,e,l,sub])=>`<div class="metr ${ok?'':'no'}"><span class="e">${e}</span><b>${esc(l)}</b><small>${sub}</small></div>`).join('');
+  $('#meStH').textContent=`Stickers · ${have.length} of ${ANIMALS.length}`;
+  $('#meBook').innerHTML=ANIMALS.map(([e,n])=>have.includes(e)?`<button class="stk" data-n="${n}" aria-label="${n}">${e}</button>`:`<span class="stk no" aria-label="not yet">?</span>`).join('');
+  document.querySelectorAll('#meBook .stk[data-n]').forEach(b=>b.onclick=()=>{speak(b.dataset.n,'cheer');b.classList.remove('wig');void b.offsetWidth;b.classList.add('wig')});
+}
 $('#kidBuddy').onclick=()=>pickBuddy(()=>renderMap(true));
 $('#mAv').onclick=()=>pickBuddy(()=>renderMap(true));
 function climbRank(p){const fi=frontier(p);return fi>=0?GR[SK[fi].g]:9}
@@ -1491,7 +1535,7 @@ function markDay(p){
   d.best=Math.max(d.best||0,d.n);d.last=today;out.n=d.n;
   const ws=wkStart(dnum(today));if(!p.wk||p.wk.s!==ws)p.wk={s:ws,d:[],chest:false};
   if(!p.wk.d.includes(dnum(today)))p.wk.d.push(dnum(today));
-  if(p.wk.d.length>=5&&!p.wk.chest){p.wk.chest=true;out.chest=awardStickers(2)}
+  if(p.wk.d.length>=5&&!p.wk.chest){p.wk.chest=true;p.chests=(p.chests||0)+1;out.chest=awardStickers(2)}
   /* family streak: most of the family played today (two missed days in a row ends it) */
   const need=Math.floor(DB.players.length/2)+1,played=DB.players.filter(x=>x.sd&&x.sd.last===today).length;
   const f=DB.fam||(DB.fam={last:null,n:0});
@@ -1523,7 +1567,7 @@ function renderWorld(){
   $('#wStreak').innerHTML=`<div class="sbig">${P.buddy||''}${tierOf(s.n)||(s.n?'🔥':'')}</div><div><b>${s.n} day${s.n===1?'':'s'}</b><small>${s.today?'Done for today!':s.n?'Play today to keep your streak.':'Play today to start a streak.'}${d.fz?` · 🧊 ${d.fz} freeze${d.fz>1?'s':''}`:''}</small><div class="wkdots">${dots}<span>${P.wk&&P.wk.chest&&P.wk.s===wkStart(tn)?'🎁 Chest opened!':'🎁 at 5 days'}</span></div></div>`;
   const done=P.pathDone===today;
   $('#pathBtn').className='bigpath'+(done?' done':'');
-  $('#pathBtn').innerHTML=`<span style="font-size:2.2rem">${done?'✅':'⭐'}</span><span>Daily Path<small>${done?'Done! Tap to play again':'6 quick questions, about 5 minutes'}</small></span>`;
+  $('#pathBtn').innerHTML=`<span style="font-size:2.2rem">${done?'✅':'⭐'}</span><span>Daily Path<small>${done?'Done! Tap to play again':'10 quick questions, about 8 minutes'}</small></span>`;
   const f=famNow(),pl=DB.players.length,pt=DB.players.filter(x=>x.sd&&x.sd.last===today).length;
   $('#wFam').textContent=pl>1?`Family streak: ${f} day${f===1?'':'s'} · ${pt} of ${pl} played today`:'';
   const mf=frontier(P,ALLM),wf=frontier(P,ALLW);
@@ -1536,7 +1580,7 @@ const clean=t=>String(t).replace(/[¿¡…?!.,]/g,'').trim();
 $('#wMath').onclick=()=>{setWorld('math');go('map')};
 $('#wEs').onclick=()=>{const go2=()=>{setWorld('es');go('map')};if(!P.sstart)askEsLevel(()=>esOn()?go2():renderWorld());else if(!esOn())askEsLevel(()=>esOn()?go2():renderWorld());else go2()};
 $('#wWords').onclick=()=>ensureWords(()=>{setWorld('words');go('map')});
-$('#pathBtn').onclick=()=>ensureWords(()=>{const go2=()=>{const pools=[ALLM];if(P.wstart&&P.wstart!=='off')pools.push(ALLW);if(esOn())pools.push(ALLS);startRound([].concat(...pools),'Daily Path',{path:true,n:6,pools});if(esOn())loadESRec()};if(!P.sstart)askEsLevel(go2);else go2()});
+$('#pathBtn').onclick=()=>ensureWords(()=>{const go2=()=>{const pools=[ALLM];if(P.wstart&&P.wstart!=='off')pools.push(ALLW);if(esOn())pools.push(ALLS);startRound([].concat(...pools),'Daily Path',{path:true,n:10,pools});if(esOn())loadESRec()};if(!P.sstart)askEsLevel(go2);else go2()});
 function endPath(quiet){
   clearTimers();buddySay('');const ok=R.res.filter(Boolean).length;
   if(!R.ended){R.ended=true;R.got=awardStickers(ok===ROUND?2:1);R.day=markDay(P);P.pathDone=dkey();save()}
