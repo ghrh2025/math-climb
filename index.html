@@ -271,6 +271,16 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--pc);outline-off
 .lb.ok{background:var(--good)}.lb.no{background:var(--bad)}
 .newstick{display:grid;justify-items:center;gap:6px}.newstick .sticker{font-size:64px;line-height:1;display:inline-block;animation:flipin .8s ease-out}
 .newstick b{font-family:var(--display);font-size:1.3rem}
+.sticker.gold,.stk.gold{background:radial-gradient(circle,#FFF3B0 0%,#F5C340 60%,#D99A00 100%);border-radius:18px;box-shadow:0 0 0 3px #D99A00,0 0 16px #F5C340}
+.stk.gold{border-color:#D99A00}
+.packs{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 10px;margin-bottom:6px}
+.packbtn{flex:none;display:grid;justify-items:center;gap:2px;background:var(--card);border:2px solid var(--line);border-radius:16px;padding:8px 10px;min-width:84px}
+.packbtn .e{font-size:1.8rem;line-height:1}.packbtn small{font-size:.75rem;color:var(--muted);font-weight:700}
+.packbtn.on{border-color:var(--pc);box-shadow:0 0 0 2px var(--pc)}.packbtn.lock{opacity:.5}
+.shop{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:10px;margin-bottom:24px}
+.shopit{background:var(--card);border:2px solid var(--line);border-radius:16px;padding:10px;display:grid;justify-items:center;gap:2px}
+.shopit .e{font-size:2rem}.shopit.wear{border-color:var(--pc);box-shadow:0 0 0 2px var(--pc)}
+.avwrap{position:relative;display:inline-block}.avwrap .hat{position:absolute;left:50%;top:-.55em;transform:translateX(-50%);font-size:.7em;line-height:1}
 @keyframes flipin{0%{transform:rotateY(90deg) scale(.4)}70%{transform:rotateY(-10deg) scale(1.15)}100%{transform:none}}
 .budgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;width:100%}
 .budpick{display:grid;justify-items:center;gap:2px;padding:8px 0;border-radius:16px;background:var(--paper);border:2px solid var(--line)}
@@ -414,7 +424,9 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--pc);outline-off
     <h3 class="sect">Trophies</h3>
     <div class="metro" id="meTro"></div>
     <h3 class="sect" id="meStH">Stickers</h3>
+    <div class="packs" id="mePacks"></div>
     <div class="sbook mebook" id="meBook"></div>
+    <div id="shopWrap" hidden><h3 class="sect">Buddy shop</h3><p class="now" id="shopBal"></p><div class="shop" id="shopBox"></div></div>
   </section>
 
   <!-- WORLD -->
@@ -1318,12 +1330,25 @@ function renderMap(quiet){
   if(kid&&P.read&&!quiet)speak(`Hi ${P.name}! Tap Play. Or pick a game.`,'cheer');
 }
 $('#stickBtn').onclick=()=>go('me');
-$('#meBtn').onclick=()=>go('me');
+$('#meBtn').onclick=()=>{mePack=null;go('me')};
+/* Buddy shop: spend stars on things for your buddy. Built but OFF until Greg turns it on (set SHOP_ON to true).
+   Spending never lowers the star count; it tracks spent stars separately so progress stays honest. */
+const SHOP_ON=false;
+const SHOP=[['🎈','Balloon',15],['🎀','Bow',20],['🧢','Cap',20],['🕶️','Sunglasses',25],['🧣','Scarf',30],['🎩','Top hat',30],['⛑️','Helmet',40],['🌸','Flower',40],['🎓','Graduation cap',50],['🪄','Wand',60],['👑','Crown',80],['🌟','Shining star',100]];
+function renderShop(){$('#shopWrap').hidden=!SHOP_ON||!P.buddy;if(!SHOP_ON||!P.buddy)return;
+  const own=P.owned||[],bal=(P.stars||0)-(P.spent||0);$('#shopBal').textContent=`You have ${bal} star${bal===1?'':'s'} to spend.`;
+  $('#shopBox').innerHTML=SHOP.map(([e,n,c])=>{const have=own.includes(e);return `<button class="shopit${P.wear===e?' wear':''}" data-e="${e}" data-c="${c}"><span class="e">${e}</span><b>${esc(n)}</b><small>${have?(P.wear===e?'Wearing · tap to take off':'Tap to wear'):'⭐ '+c}</small></button>`}).join('');
+  document.querySelectorAll('#shopBox .shopit').forEach(b=>b.onclick=()=>{const e=b.dataset.e,c=+b.dataset.c;P.owned=P.owned||[];
+    if(P.owned.includes(e))P.wear=P.wear===e?null:e;
+    else if((P.stars||0)-(P.spent||0)>=c){P.owned.push(e);P.spent=(P.spent||0)+c;P.wear=e;sfx('stick')}
+    else{speak(`You need ${c} stars for that. Keep climbing!`,'cheer');return}
+    save();renderMe()})}
 /* Profile: everything a kid has earned, in one place. */
+let mePack=null;
 function renderMe(){
   if(!P)return go('home');setColor(P.color);
   $('#meAv').style.background=P.buddy?`color-mix(in srgb, ${P.color} 25%, var(--card))`:P.color;$('#meAv').textContent=P.buddy||(P.name[0]||'?').toUpperCase();
-  $('#meName').textContent=P.name;
+  $('#meName').textContent=P.name;if(SHOP_ON&&P.buddy&&P.wear)$('#meAv').innerHTML=`<span class="avwrap">${P.buddy}<span class="hat">${P.wear}</span></span>`;
   const s=streakNow(P),d=P.sd||{},best=Math.max(d.best||0,s.n),have=P.stickers||[];
   const chests=Math.max(P.chests||0,P.wk&&P.wk.chest?1:0);
   const W=[['🔢','Math',ALLM,MODM],['📖','Words',ALLW,MODW]];if(esOn())W.push(['🌎','Español',ALLS,MODS]);
@@ -1336,8 +1361,13 @@ function renderMe(){
   T.sort((a,b)=>b[0]-a[0]);
   if(T.length===4)T.push([false,'🏆','Game trophies','Learn every skill in a game to win its trophy']);
   $('#meTro').innerHTML=T.map(([ok,e,l,sub])=>`<div class="metr ${ok?'':'no'}"><span class="e">${e}</span><b>${esc(l)}</b><small>${sub}</small></div>`).join('');
-  $('#meStH').textContent=`Stickers · ${have.length} of ${ANIMALS.length}`;
-  $('#meBook').innerHTML=ANIMALS.map(([e,n])=>have.includes(e)?`<button class="stk" data-n="${n}" aria-label="${n}">${e}</button>`:`<span class="stk no" aria-label="not yet">?</span>`).join('');
+  const cp=curPack(P),gold=P.gold||[];if(mePack==null||mePack>Math.min(cp,PACKS.length-1))mePack=Math.min(cp,PACKS.length-1);
+  $('#meStH').textContent=`Stickers · ${have.length} of ${ALLSTK.length}`+(gold.length?` · ✨ ${gold.length} gold`:'');
+  $('#mePacks').innerHTML=PACKS.map(([e,n,items],k)=>{const c=items.filter(a=>have.includes(a[0])).length,lock=k>cp;
+    return `<button class="packbtn${k===mePack?' on':''}${lock?' lock':''}" data-k="${k}" ${lock?'disabled':''}><span class="e">${lock?'🔒':e}</span><small>${esc(n)}</small><small>${lock?'Finish the one before':c===items.length?'Done ✓':c+' of '+items.length}</small></button>`}).join('');
+  document.querySelectorAll('#mePacks .packbtn:not([disabled])').forEach(b=>b.onclick=()=>{mePack=+b.dataset.k;renderMe()});
+  $('#meBook').innerHTML=PACKS[mePack][2].map(([e,n])=>have.includes(e)?`<button class="stk${gold.includes(e)?' gold':''}" data-n="${gold.includes(e)?'Gold '+n:n}" aria-label="${n}">${e}</button>`:`<span class="stk no" aria-label="not yet">?</span>`).join('');
+  renderShop();
   document.querySelectorAll('#meBook .stk[data-n]').forEach(b=>b.onclick=()=>{speak(b.dataset.n,'cheer');b.classList.remove('wig');void b.offsetWidth;b.classList.add('wig')});
 }
 $('#kidBuddy').onclick=()=>pickBuddy(()=>renderMap(true));
@@ -1380,7 +1410,7 @@ const bigConfetti=()=>{confetti(innerWidth*.3,innerHeight*.35,45,1.5);confetti(i
 let budT=0;
 function buddySay(text,mood){
   const b=$('#buddy');if(!P||!P.buddy){b.hidden=true;return}
-  b.hidden=$('#play').hidden;$('#budFace').textContent=P.buddy;$('#budBub').textContent=text||'';
+  b.hidden=$('#play').hidden;if(SHOP_ON&&P.wear)$('#budFace').innerHTML=`<span class="avwrap">${P.buddy}<span class="hat">${P.wear}</span></span>`;else $('#budFace').textContent=P.buddy;$('#budBub').textContent=text||'';
   const f=$('#budFace');f.classList.remove('hop','droop');void f.offsetWidth;if(mood)f.classList.add(mood);
   b.classList.toggle('talk',!!text);clearTimeout(budT);budT=setTimeout(()=>b.classList.remove('talk'),2200);
 }
@@ -1391,7 +1421,29 @@ function pickBuddy(then){
   document.querySelectorAll('.budpick').forEach(b=>b.onclick=()=>{P.buddy=b.dataset.e;P.stickers=P.stickers||[];if(!P.stickers.includes(P.buddy))P.stickers.push(P.buddy);save();sfx('stick');
     $('#over').hidden=true;if(P.read)speak(`Hi ${P.name}! I'm ${animalName(P.buddy)}. Let's do math!`,'cheer');confetti(innerWidth/2,innerHeight/2,30);then&&then()});
 }
-function awardStickers(n){P.stickers=P.stickers||[];const got=[];for(let k=0;k<n;k++){const left=ANIMALS.filter(a=>!P.stickers.includes(a[0]));if(!left.length)break;const a=pick(left);P.stickers.push(a[0]);got.push(a)}save();return got}
+/* Sticker packs: finish one pack to open the next. Gold: a perfect round (or the weekly chest) also turns one sticker gold. */
+const PACKS=[['🐾','Animals',ANIMALS],
+ ['🚀','Space',[['🚀','Rocket'],['🌙','Moon'],['🌟','Star'],['🪐','Planet'],['☀️','Sun'],['🛸','UFO'],['👽','Alien'],['🌍','Earth'],['☄️','Comet'],['🛰️','Satellite'],['🌌','Galaxy'],['🔭','Telescope']]],
+ ['🍕','Yummy',[['🍕','Pizza'],['🍩','Donut'],['🍓','Strawberry'],['🍦','Ice cream'],['🍪','Cookie'],['🌮','Taco'],['🍔','Burger'],['🍉','Watermelon'],['🧁','Cupcake'],['🥨','Pretzel'],['🍌','Banana'],['🍿','Popcorn']]],
+ ['🚒','Things that go',[['🚗','Car'],['🚒','Fire truck'],['🚓','Police car'],['🚜','Tractor'],['🚂','Train'],['✈️','Airplane'],['🚁','Helicopter'],['⛵','Sailboat'],['🚲','Bike'],['🛴','Scooter'],['🚌','Bus'],['🏎️','Race car']]],
+ ['🐉','Magic',[['🐉','Dragon'],['🧚','Fairy'],['🧙','Wizard'],['🧜','Mermaid'],['🏰','Castle'],['🪄','Magic wand'],['💎','Gem'],['🔮','Crystal ball'],['🧞','Genie'],['🦸','Superhero'],['🤖','Robot'],['🛡️','Shield']]],
+ ['⚽','Play ball',[['⚽','Soccer ball'],['🏀','Basketball'],['⚾','Baseball'],['🏈','Football'],['🎾','Tennis ball'],['🏓','Ping pong'],['🛹','Skateboard'],['🪁','Kite'],['🎳','Bowling'],['🥏','Frisbee'],['🏆','Trophy'],['🥇','Gold medal']]],
+ ['🌈','Outside',[['🌻','Sunflower'],['🌷','Tulip'],['🌵','Cactus'],['🍄','Mushroom'],['🌳','Tree'],['🍁','Maple leaf'],['🌈','Rainbow'],['⛄','Snowman'],['⚡','Lightning'],['❄️','Snowflake'],['🌊','Wave'],['🌸','Blossom']]],
+ ['🎸','Music and art',[['🎸','Guitar'],['🎹','Piano'],['🥁','Drum'],['🎺','Trumpet'],['🎻','Violin'],['🎨','Paint'],['🖍️','Crayon'],['🎤','Microphone'],['🎭','Masks'],['🎬','Movie'],['📸','Camera'],['🎶','Music']]],
+ ['🐚','Beach',[['🐚','Shell'],['🦞','Lobster'],['🦑','Squid'],['🐡','Pufferfish'],['🦭','Seal'],['🦐','Shrimp'],['⚓','Anchor'],['🏝️','Island'],['🏖️','Beach'],['🪸','Coral'],['🛟','Life ring'],['🦪','Oyster']]]];
+const ALLSTK=PACKS.flatMap(p=>p[2]);
+const stkName=e=>(ALLSTK.find(a=>a[0]===e)||['',''])[1];
+const packDone=(p,k)=>PACKS[k][2].every(a=>(p.stickers||[]).includes(a[0]));
+function curPack(p){const k=PACKS.findIndex((x,i)=>!packDone(p,i));return k<0?PACKS.length:k}
+function newSticker(){const k=curPack(P);if(k>=PACKS.length)return null;const left=PACKS[k][2].filter(a=>!P.stickers.includes(a[0]));const a=pick(left);P.stickers.push(a[0]);
+  const first=k>0&&PACKS[k][2].filter(x=>P.stickers.includes(x[0])).length===1;return {e:a[0],n:a[1],pack:first?PACKS[k][1]:null}}
+function goldSticker(){const can=(P.stickers||[]).filter(e=>!(P.gold||[]).includes(e));if(!can.length)return null;const e=pick(can);P.gold=(P.gold||[]).concat(e);return {e,n:'Gold '+stkName(e),gold:true}}
+function awardStickers(n){P.stickers=P.stickers||[];const got=[];
+  const a=newSticker()||goldSticker();if(a)got.push(a);
+  if(n>1){const g=goldSticker();if(g)got.push(g)}
+  save();return got}
+function stickHTML(got,title){if(!got||!got.length)return '';const pk=got.find(g=>g.pack);
+  return `<div class="newstick">${pk?`<p class="dayline">🎉 New sticker pack: ${esc(pk.pack)}!</p>`:''}<div>${got.map(g=>`<span class="sticker${g.gold?' gold':''}">${g.e}</span>`).join('')}</div><b>${title||`New sticker${got.length>1?'s':''}: ${got.map(g=>g.n).join(' and ')}!`}</b></div>`}
 function stickerBook(){
   const have=P.stickers||[];
   $('#overBox').innerHTML=`<h2>My stickers</h2><p>${have.length} of ${ANIMALS.length}. Finish a round to win a new one!</p><div class="sbook">${ANIMALS.map(([e,n])=>have.includes(e)?`<button class="stk" data-n="${n}" aria-label="${n}">${e}</button>`:`<span class="stk no" aria-label="not yet">?</span>`).join('')}</div><button class="btn big" id="sbClose">Done</button>`;
@@ -1501,7 +1553,7 @@ function endRound(quiet){
   if(!R.ended){R.ended=true;R.got=awardStickers(ok===ROUND?2:1);R.day=markDay(P)}
   const hist=mf>=0?st(P,SK[mf].id).h:[];const right=sum(hist.slice(-10));
   const meter=mf>=0?`<div class="meter" aria-label="${right} of last 10 right">${[...Array(10)].map((_,k)=>{const v=hist.slice(-10)[k];return `<i class="${v===1?'ok':v===0?'no':''}"></i>`}).join('')}</div><small>Working on <b>${esc(SK[mf].n)}</b>. Get 9 of 10 right to learn it.</small>`:'<small>Everything here is learned. These rounds keep it sharp.</small>';
-  const stick=R.got.length?`<div class="newstick">${R.got.map(([e])=>`<span class="sticker">${e}</span>`).join('')}<b>New sticker${R.got.length>1?'s':''}: ${R.got.map(a=>a[1]).join(' and ')}!</b></div>`:'';
+  const stick=stickHTML(R.got);
   $('#overBox').innerHTML=`${P.buddy?`<div class="bud dance">${P.buddy}</div>`:''}<h2>${ok===ROUND?'Perfect round!':ok+' star'+(ok===1?'':'s')+'!'}</h2><div class="starrow">${R.res.map(x=>STARSVG(x?'on':'off')).join('')}</div>
     ${stick}
     ${dayLine(R.day)}
@@ -1511,7 +1563,7 @@ function endRound(quiet){
     <div class="toolrow" style="margin:0"><button class="btn big pulse" id="againBtn">Keep going →</button><button class="btn ghost" id="mapBtn">Done</button></div>`;
   $('#over').hidden=false;
   if(!quiet){sfx('fan');if(ok>=5)bigConfetti();if(R.got.length)setTimeout(()=>sfx('stick'),700);
-    if(P.read)speak(`${ok===ROUND?'Perfect round!':`You got ${ok} star${ok===1?'':'s'}!`} ${R.got.length?`You won a ${R.got.map(a=>a[1]).join(' and a ')} sticker!`:''} Tap Keep going for more!`,'cheer')}
+    if(P.read)speak(`${ok===ROUND?'Perfect round!':`You got ${ok} star${ok===1?'':'s'}!`} ${R.got.length?`You won a ${R.got.map(g=>g.n).join(' and a ')} sticker!`:''} Tap Keep going for more!`,'cheer')}
   document.querySelectorAll('.lb').forEach(b=>b.onclick=()=>review(+b.dataset.k,()=>endRound(true)));
   $('#againBtn').onclick=()=>{$('#over').hidden=true;startRound(R.pool,R.name)};$('#mapBtn').onclick=()=>{$('#over').hidden=true;go('map')};
 }
@@ -1547,7 +1599,7 @@ function dayLine(day){if(!day||!day.isNew)return '';
   let t=`<p class="dayline">${tierOf(day.n)||'🔥'} ${day.n} day streak!</p>`;
   if(day.saved)t+=`<p class="dayline">🧊 A streak freeze kept it going.</p>`;
   if(day.earned)t+=`<p class="dayline">🧊 You earned a streak freeze!</p>`;
-  if(day.chest&&day.chest.length)t+=`<div class="newstick">${day.chest.map(([e])=>`<span class="sticker">${e}</span>`).join('')}<b>Weekly chest! 5 days this week.</b></div>`;
+  if(day.chest&&day.chest.length)t+=stickHTML(day.chest,'Weekly chest! 5 days this week.');
   return t}
 
 /* ---------- worlds screen ---------- */
@@ -1585,7 +1637,7 @@ $('#pathBtn').onclick=()=>ensureWords(()=>{const go2=()=>{const pools=[ALLM];if(
 function endPath(quiet){
   clearTimers();buddySay('');const ok=R.res.filter(Boolean).length;
   if(!R.ended){R.ended=true;R.got=awardStickers(ok===ROUND?2:1);R.day=markDay(P);P.pathDone=dkey();save()}
-  const stick=R.got.length?`<div class="newstick">${R.got.map(([e])=>`<span class="sticker">${e}</span>`).join('')}<b>New sticker${R.got.length>1?'s':''}: ${R.got.map(a=>a[1]).join(' and ')}!</b></div>`:'';
+  const stick=stickHTML(R.got);
   const f=famNow(),pl=DB.players.length;
   $('#overBox').innerHTML=`${P.buddy?`<div class="bud dance">${P.buddy}</div>`:''}<h2>Path complete!</h2><div class="starrow">${R.res.map(x=>STARSVG(x?'on':'off')).join('')}</div>
     ${stick}${dayLine(R.day)||`<p class="dayline">${tierOf(P.sd.n)||'🔥'} ${P.sd.n} day streak</p>`}
