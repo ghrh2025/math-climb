@@ -1265,7 +1265,7 @@ $('#voiceSel').onchange=e=>{DB.voice=e.target.value||null;save();loadVoice();spe
 $('#sndChk').onchange=e=>{DB.sound=e.target.checked;save();if(DB.sound)sfx('ok')};
 $('#voiceTest').onclick=()=>speak("Hi! Let's do some math. What is 3 plus 4?");
 $('#confirmNo').onclick=()=>{$('#confirmDel').hidden=true;pendingDel=null};
-$('#confirmYes').onclick=()=>{DB.players=DB.players.filter(p=>p.id!==pendingDel);save();$('#confirmDel').hidden=true;editing=false;renderHome()};
+$('#confirmYes').onclick=()=>{DB.players=DB.players.filter(p=>p.id!==pendingDel);DB.gone=(DB.gone||[]).concat(pendingDel);save();$('#confirmDel').hidden=true;editing=false;renderHome()};
 function esc(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
 
 /* ---------- add player ---------- */

@@ -4,8 +4,10 @@
   if(!/workers\.dev$/.test(location.hostname)&&location.hostname!=='localhost')return;
   function merge(a,b){a=a||{};b=b||{};var o;
     if(KIND==='habla'){o={};for(var k in a)o[k]=a[k];for(k in b){if(!o[k]||((b[k]&&b[k].stars)||0)>((o[k]&&o[k].stars)||0))o[k]=b[k];}return o;}
-    o={};for(var f in a)o[f]=a[f];for(f in b)o[f]=b[f];o.players=(a.players||[]).slice();
-    (b.players||[]).forEach(function(q){var i=-1;o.players.forEach(function(x,j){if(x.name===q.name)i=j});if(i<0)o.players.push(q);else if((q.stars||0)>=(o.players[i].stars||0))o.players[i]=q;});return o;}
+    o={};for(var f in a)o[f]=a[f];for(f in b)o[f]=b[f];
+    var gone=(a.gone||[]).concat((b.gone||[]).filter(function(g){return (a.gone||[]).indexOf(g)<0}));o.gone=gone;
+    o.players=(a.players||[]).filter(function(x){return gone.indexOf(x.id)<0});
+    (b.players||[]).forEach(function(q){if(gone.indexOf(q.id)>=0)return;var i=-1;o.players.forEach(function(x,j){if(x.id===q.id||x.name===q.name)i=j});if(i<0)o.players.push(q);else if((q.stars||0)>=(o.players[i].stars||0))o.players[i]=q;});return o;}
   var orig=Storage.prototype.setItem,timer=null,ready=false;
   function push(){clearTimeout(timer);try{fetch('/api/sync',{method:'PUT',body:localStorage.getItem(K)||'{}',keepalive:true,headers:{'content-type':'application/json'}})}catch(e){}}
   try{

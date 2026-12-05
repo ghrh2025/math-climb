@@ -29,9 +29,12 @@ function mergeState(kind, a, b) {
     for (const k of Object.keys(b)) { if (!out[k] || ((b[k] && b[k].stars) || 0) > ((out[k] && out[k].stars) || 0)) out[k] = b[k]; }
     return out;
   }
-  const out = { ...a, ...b, players: [...(a.players || [])] };
+  /* gone: ids of removed or combined players, so an old copy on another device can't bring them back */
+  const gone = [...new Set([...(a.gone || []), ...(b.gone || [])])];
+  const out = { ...a, ...b, gone, players: (a.players || []).filter(x => !gone.includes(x.id)) };
   for (const q of (b.players || [])) {
-    const i = out.players.findIndex(x => x.name === q.name);
+    if (gone.includes(q.id)) continue;
+    const i = out.players.findIndex(x => x.id === q.id || x.name === q.name);
     if (i < 0) out.players.push(q); else if ((q.stars || 0) >= (out.players[i].stars || 0)) out.players[i] = q;
   }
   return out;
