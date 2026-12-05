@@ -1332,8 +1332,9 @@ function renderMe(){
     +W.map(([e,n,pool])=>stat(e,masteredCount(P,pool),`${n} skills learned`)).join('');
   const T=[];
   [[3,'🔥','3 day streak'],[7,'⚡','7 day streak'],[14,'🌟','14 day streak'],[30,'👑','30 day streak']].forEach(([n,e,l])=>T.push([best>=n,e,l,best>=n?'Earned!':`${best} of ${n} days`]));
-  W.forEach(([e,n,pool,mods])=>{mods.filter(M=>M.pool&&M.pool.length).forEach(M=>{const mc=masteredCount(P,M.pool);T.push([mc===M.pool.length,'🏆',`${n}: ${M.n}`,mc===M.pool.length?'Finished!':`${mc} of ${M.pool.length} skills`])})});
+  W.forEach(([e,n,pool,mods])=>{mods.filter(M=>M.pool&&M.pool.length).forEach(M=>{const mc=masteredCount(P,M.pool);if(!mc)return;T.push([mc===M.pool.length,'🏆',`${n}: ${M.n}`,mc===M.pool.length?'Finished!':`${mc} of ${M.pool.length} skills`])})});
   T.sort((a,b)=>b[0]-a[0]);
+  if(T.length===4)T.push([false,'🏆','Game trophies','Learn every skill in a game to win its trophy']);
   $('#meTro').innerHTML=T.map(([ok,e,l,sub])=>`<div class="metr ${ok?'':'no'}"><span class="e">${e}</span><b>${esc(l)}</b><small>${sub}</small></div>`).join('');
   $('#meStH').textContent=`Stickers · ${have.length} of ${ANIMALS.length}`;
   $('#meBook').innerHTML=ANIMALS.map(([e,n])=>have.includes(e)?`<button class="stk" data-n="${n}" aria-label="${n}">${e}</button>`:`<span class="stk no" aria-label="not yet">?</span>`).join('');
