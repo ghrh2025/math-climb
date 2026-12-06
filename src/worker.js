@@ -59,6 +59,10 @@ async function syncRoute(request, env, app) {
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
+    /* Brain Climb moved to brain-climb.*.workers.dev (Dec 2026). Old-address page loads go to the new one; the new
+       address hands requests back to this Worker, so its host is brain-climb and this never loops. */
+    if (url.hostname.startsWith('math-climb.') && request.method === 'GET' && (request.headers.get('accept') || '').includes('text/html'))
+      return Response.redirect('https://' + url.hostname.replace(/^math-climb\./, 'brain-climb.') + url.pathname + url.search, 302);
     if (url.pathname === '/login' && request.method === 'POST') {
       let code = ''; try { code = String((await request.json()).code || ''); } catch {}
       const ok = env.PASSCODE && env.SESSION_SECRET && same(await hmac('cmp', code), await hmac('cmp', env.PASSCODE));
