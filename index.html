@@ -56,6 +56,8 @@ body{background-color:var(--paper);background-image:linear-gradient(var(--grid) 
   color:var(--ink);font-family:var(--body);font-size:17px;-webkit-tap-highlight-color:transparent;
   padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
 .app{max-width:720px;margin:0 auto;padding-block:20px 40px}
+#world:not([hidden]){min-height:calc(100dvh - 60px);display:flex;flex-direction:column;justify-content:center}
+#world>.top{position:sticky;top:0}
 h1,h2,h3{font-family:var(--display);margin:0;line-height:1.05;text-wrap:balance}
 button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
 button:focus-visible,input:focus-visible{outline:3px solid var(--pc);outline-offset:3px}
@@ -333,7 +335,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--pc);outline-off
 .streakcard small{color:var(--muted);font-size:.95rem}
 .wkdots{display:flex;gap:6px;margin-top:8px;align-items:center;flex-wrap:wrap}
 .wkdots i{width:22px;height:22px;border-radius:50%;background:var(--line);display:inline-block}
-.wkdots i.on{background:var(--star,#f5b301)}
+.wkdots i.on{background:var(--good);position:relative}.wkdots i.on::after{content:'✓';position:absolute;inset:0;display:grid;place-items:center;color:#fff;font-weight:800;font-size:14px}
 .wkdots span{font-size:.85rem;color:var(--muted);margin-left:4px}
 .bigpath{width:100%;display:flex;gap:14px;align-items:center;justify-content:center;font-family:var(--display);font-weight:800;font-size:1.8rem;padding:20px;border-radius:24px;background:var(--pc);color:#fff;box-shadow:0 6px 0 color-mix(in srgb,var(--pc) 60%,#000);margin-bottom:6px}
 .bigpath small{display:block;font-size:.95rem;font-weight:600;opacity:.9}
