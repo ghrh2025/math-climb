@@ -946,7 +946,8 @@ const MODW=WK.MODULES;MODW.forEach(M=>M.pool=M.ids.map(id=>IDX[id]).sort((a,b)=>
 /* ---------- Español world (Habla): words, recordings, speaking, plus new units ---------- */
 const NW=SK.length;
 const SRECOG=window.SpeechRecognition||window.webkitSpeechRecognition;
-const ES=window.makeSpanish({pick,shuffle,r,SR:!!SRECOG});
+/* Pre-readers (Words level 'Just starting' or not set): Spanish questions must be answerable by listening, pictures or speaking. */
+const ES=window.makeSpanish({pick,shuffle,r,SR:!!SRECOG,pre:()=>!!(P&&(!P.wstart||P.wstart==='K'))});
 ES.SK.forEach(x=>SK.push(x));SK.forEach((x,i)=>IDX[x.id]=i);
 const ALLS=SK.map((x,i)=>i).filter(i=>i>=NW);
 const MODS=ES.MODULES;MODS.forEach(M=>M.pool=M.ids.map(id=>IDX[id]).sort((a,b)=>a-b));
