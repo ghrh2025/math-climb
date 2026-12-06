@@ -286,8 +286,8 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--pc);outline-off
 .budpick{display:grid;justify-items:center;gap:2px;padding:8px 0;border-radius:16px;background:var(--paper);border:2px solid var(--line)}
 .budpick span{font-size:44px;line-height:1.1}.budpick small{font-weight:700;color:var(--muted);font-size:.78rem}
 .budpick:active{transform:scale(.94)}
-.sbook{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;width:100%}
-.stk{aspect-ratio:1;border-radius:12px;background:var(--paper);display:grid;place-items:center;font-size:32px;border:2px solid var(--line);padding:0}
+.sbook{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;width:100%;container-type:inline-size}
+.stk{aspect-ratio:1;border-radius:12px;background:var(--paper);display:grid;place-items:center;font-size:32px;font-size:11cqi;line-height:1;border:2px solid var(--line);padding:0}
 .stk.no{font-family:var(--display);font-weight:800;font-size:1.2rem;color:var(--line);border-style:dashed}
 .stk.wig{animation:hop .6s ease}
 .stickbtn{display:flex;align-items:center;gap:4px;font-family:var(--display);font-weight:700;font-size:1.2rem;background:var(--card);border:2px solid var(--line);border-radius:14px;padding:6px 10px}
@@ -300,6 +300,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--pc);outline-off
 .metr .e{font-size:2.2rem;line-height:1}.metr b{font-size:.95rem}.metr small{color:var(--muted);font-size:.8rem}
 .metr.no{opacity:.45;border-style:dashed}.metr.no .e{filter:grayscale(1)}
 .mebook{margin-bottom:24px}
+.goldnote{background:color-mix(in srgb,#F5C340 22%,var(--card));border:2px solid #E9B21A;border-radius:14px;padding:10px 12px;margin:0 0 12px;font-size:.95rem}
 .avatar.hasbud{font-size:2.2rem!important}
 #mAv{cursor:pointer}
 .budbig{font-size:84px;line-height:1;animation:hop 1.2s ease 1}
@@ -428,6 +429,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--pc);outline-off
     <h3 class="sect">Trophies</h3>
     <div class="metro" id="meTro"></div>
     <h3 class="sect" id="meStH">Stickers</h3>
+    <p class="goldnote">✨ <b>Gold stickers:</b> get every question right in a round, or open the weekly chest (play 5 days in a week), and one of your stickers turns gold.</p>
     <div class="packs" id="mePacks"></div>
     <div class="sbook mebook" id="meBook"></div>
     <div id="shopWrap" hidden><h3 class="sect">Buddy shop</h3><p class="now" id="shopBal"></p><div class="shop" id="shopBox"></div></div>
@@ -1399,7 +1401,7 @@ function renderMe(){
   $('#mePacks').innerHTML=PACKS.map(([e,n,items],k)=>{const c=items.filter(a=>have.includes(a[0])).length,lock=k>cp;
     return `<button class="packbtn${k===mePack?' on':''}${lock?' lock':''}" data-k="${k}" ${lock?'disabled':''}><span class="e">${lock?'🔒':e}</span><small>${esc(n)}</small><small>${lock?'Finish the one before':c===items.length?'Done ✓':c+' of '+items.length}</small></button>`}).join('');
   document.querySelectorAll('#mePacks .packbtn:not([disabled])').forEach(b=>b.onclick=()=>{mePack=+b.dataset.k;renderMe()});
-  $('#meBook').innerHTML=PACKS[mePack][2].map(([e,n])=>have.includes(e)?`<button class="stk${gold.includes(e)?' gold':''}" data-n="${gold.includes(e)?'Gold '+n:n}" aria-label="${n}">${e}</button>`:`<span class="stk no" aria-label="not yet">?</span>`).join('');
+  $('#meBook').innerHTML=PACKS[mePack][2].map(([e,n])=>have.includes(e)?`<button class="stk${gold.includes(e)?' gold':''}" data-n="${gold.includes(e)?'Gold '+n+'!':n}" aria-label="${n}">${e}</button>`:`<span class="stk no" aria-label="not yet">?</span>`).join('');
   renderShop();
   document.querySelectorAll('#meBook .stk[data-n]').forEach(b=>b.onclick=()=>{speak(b.dataset.n,'cheer');b.classList.remove('wig');void b.offsetWidth;b.classList.add('wig')});
 }
@@ -1476,7 +1478,7 @@ function awardStickers(n){P.stickers=P.stickers||[];const got=[];
   if(n>1){const g=goldSticker();if(g)got.push(g)}
   save();return got}
 function stickHTML(got,title){if(!got||!got.length)return '';const pk=got.find(g=>g.pack);
-  return `<div class="newstick">${pk?`<p class="dayline">🎉 New sticker pack: ${esc(pk.pack)}!</p>`:''}<div>${got.map(g=>`<span class="sticker${g.gold?' gold':''}">${g.e}</span>`).join('')}</div><b>${title||`New sticker${got.length>1?'s':''}: ${got.map(g=>g.n).join(' and ')}!`}</b></div>`}
+  return `<div class="newstick">${pk?`<p class="dayline">🎉 New sticker pack: ${esc(pk.pack)}!</p>`:''}<div>${got.map(g=>`<span class="sticker${g.gold?' gold':''}">${g.e}</span>`).join('')}</div><b>${title||`New sticker${got.length>1?'s':''}: ${got.map(g=>g.n).join(' and ')}!`}</b>${!title&&got.some(g=>g.gold)?'<small>✨ Gold for a perfect round!</small>':''}</div>`}
 function stickerBook(){
   const have=P.stickers||[];
   $('#overBox').innerHTML=`<h2>My stickers</h2><p>${have.length} of ${ANIMALS.length}. Finish a round to win a new one!</p><div class="sbook">${ANIMALS.map(([e,n])=>have.includes(e)?`<button class="stk" data-n="${n}" aria-label="${n}">${e}</button>`:`<span class="stk no" aria-label="not yet">?</span>`).join('')}</div><button class="btn big" id="sbClose">Done</button>`;
