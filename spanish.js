@@ -63,7 +63,7 @@ const numWord=n=>n<=20?N[n]:TENS[n];
 const NUMS=[...Array(21).keys(),30,40,50,60,70,80,90,100];
 function near(n,k=3){const c=NUMS.filter(x=>x!==n&&(Math.abs(x-n)<=(n>20?20:4)));return shuffle(c).slice(0,k)}
 function num20(){
-  if(PRE()){const n=r(0,10),o=[n];for(const x of shuffle([...Array(11).keys()])){if(o.length>=3)break;if(x!==n)o.push(x)}
+  if(PRE()){const n=r(1,10),o=[n];for(const x of shuffle([...Array(10).keys()].map(x=>x+1))){if(o.length>=3)break;if(x!==n)o.push(x)}
     return{q:'Listen. Tap the number.',a:String(n),opts:shuffle(o.map(String)),es:numWord(n),say:'',vis:'<div class="listen">🔊</div>'}}
   const n=pick(Math.random()<.75?NUMS.filter(x=>x<=20):NUMS.filter(x=>x>20)),t=r(0,2);
   if(t===0){const o=[n,...near(n)];return{q:'Which Spanish word is this number?',a:numWord(n),opts:shuffle(o.map(numWord)),say:'',vis:big(n),esAfter:numWord(n)}}

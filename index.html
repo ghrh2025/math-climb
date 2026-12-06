@@ -980,7 +980,7 @@ async function playES(text,onEnd){
     a.play().catch(()=>devVoice());
     setTimeout(()=>{if(a.paused&&a.readyState<3){a.pause();devVoice()}},5000)};
   let dv=false;const devVoice=()=>{if(done||dv)return;dv=true;try{const u=new SpeechSynthesisUtterance(text);u.lang='es-MX';u.rate=.7;const vs=speechSynthesis.getVoices();const v=vs.find(v=>v.lang.startsWith('es')&&/paulina|jorge|monica|natural|premium|enhanced/i.test(v.name))||vs.find(v=>v.lang==='es-MX')||vs.find(v=>v.lang.startsWith('es'));if(v)u.voice=v;u.onend=fin;speechSynthesis.speak(u)}catch(e){fin()}};
-  const mine=()=>esAudio;let myA=null;setTimeout(()=>{if(!done&&myA&&myA===mine()&&myA.paused&&myA.currentTime===0){try{myA.pause()}catch(e){}devVoice()}},2500);
+  const mine=()=>esAudio;let myA=null;setTimeout(()=>{if(!done&&myA&&myA===mine()&&myA.paused&&myA.currentTime===0){try{myA.pause()}catch(e){}devVoice()}},4500);
   const viaTag=()=>{const a=new Audio(clip);esAudio=a;a.onended=fin;a.onerror=viaTTS;a.play().catch(viaTTS)};
   if(clip){const a=new Audio(clip);esAudio=a;myA=a;a.onended=fin;a.onerror=devVoice;a.play().catch(devVoice)}else devVoice();
 }
