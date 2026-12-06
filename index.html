@@ -977,9 +977,10 @@ async function playES(text,onEnd){
     a.src='https://translate.google.com/translate_tts?ie=UTF-8&tl=es&client=tw-ob&ttsspeed=0.24&q='+encodeURIComponent(text);
     a.play().catch(()=>devVoice());
     setTimeout(()=>{if(a.paused&&a.readyState<3){a.pause();devVoice()}},5000)};
-  const devVoice=()=>{if(done)return;try{const u=new SpeechSynthesisUtterance(text);u.lang='es-MX';u.rate=.7;const vs=speechSynthesis.getVoices();const v=vs.find(v=>v.lang.startsWith('es')&&/paulina|jorge|monica|natural|premium|enhanced/i.test(v.name))||vs.find(v=>v.lang==='es-MX')||vs.find(v=>v.lang.startsWith('es'));if(v)u.voice=v;u.onend=fin;speechSynthesis.speak(u)}catch(e){fin()}};
+  let dv=false;const devVoice=()=>{if(done||dv)return;dv=true;try{const u=new SpeechSynthesisUtterance(text);u.lang='es-MX';u.rate=.7;const vs=speechSynthesis.getVoices();const v=vs.find(v=>v.lang.startsWith('es')&&/paulina|jorge|monica|natural|premium|enhanced/i.test(v.name))||vs.find(v=>v.lang==='es-MX')||vs.find(v=>v.lang.startsWith('es'));if(v)u.voice=v;u.onend=fin;speechSynthesis.speak(u)}catch(e){fin()}};
+  const mine=()=>esAudio;let myA=null;setTimeout(()=>{if(!done&&myA&&myA===mine()&&myA.paused&&myA.currentTime===0){try{myA.pause()}catch(e){}devVoice()}},2500);
   const viaTag=()=>{const a=new Audio(clip);esAudio=a;a.onended=fin;a.onerror=viaTTS;a.play().catch(viaTTS)};
-  if(clip){const ac=actx();if(!ac)return viaTag();esBuf(clip).then(b=>{if(done)return;stopES();const s=ac.createBufferSource();s.buffer=b;s.connect(clipGain(b));s.onended=()=>{esSrc=null;fin()};esSrc=s;s.start()}).catch(viaTag)}else viaTTS();
+  if(clip){const a=new Audio(clip);esAudio=a;myA=a;a.onended=fin;a.onerror=devVoice;a.play().catch(devVoice)}else devVoice();
 }
 /* speaking check: very forgiving for kids (ported from Habla) */
 const lev=(a,b)=>{const m=a.length,n=b.length,dp=Array.from({length:m+1},()=>Array(n+1).fill(0));for(let i=0;i<=m;i++)dp[i][0]=i;for(let j=0;j<=n;j++)dp[0][j]=j;for(let i=1;i<=m;i++)for(let j=1;j<=n;j++)dp[i][j]=Math.min(dp[i-1][j]+1,dp[i][j-1]+1,dp[i-1][j-1]+(a[i-1]!==b[j-1]?1:0));return dp[m][n]};
@@ -996,20 +997,26 @@ function matchSpeech(heard,w){
     if(exp.length<=3&&hw.some(x=>x.startsWith(exp)||x.endsWith(exp)||(x.length<=6&&lev(x,exp)<=2)))return true}
   return false}
 let rec=null;
-function stopRec(){if(rec){try{rec.stop()}catch(e){}rec=null}}
+function stopRec(){if(rec){try{rec.stop()}catch(e){}rec=null;setSession('playback')}}
 function buildSpeak(an,q){
   an.classList.remove('longans');an.style.gridTemplateColumns='1fr';
   an.innerHTML=`<div class="speakbox"><button class="micbtn" id="micBtn" aria-label="Tap, then say it">🎤</button><div class="heard" id="heardTxt">Tap the mic and say it</div><div class="toolrow" style="margin:0"><button class="btn ghost" id="hearBtn">Hear it</button><button class="btn ghost" id="skipSp">Skip</button></div></div>`;
   const mic=$('#micBtn'),hd=$('#heardTxt');let on=false;
   const done=ok=>{stopRec();on=false;mic.disabled=true;answer(mic,ok?'__ok':'__no')};
+  const lst=$('#qVis .listen');if(lst&&q.es){lst.style.cursor='pointer';lst.setAttribute('role','button');lst.setAttribute('aria-label','Hear it');lst.onclick=()=>playES(q.es)}
+  let heard=false;
   mic.onclick=()=>{
     if(on){stopRec();on=false;mic.classList.remove('listening');return}
+    /* repeat-after-me: the first tap plays the word, then the mic opens */
+    if(q.repeat&&!heard){heard=true;hd.textContent='Listen...';mic.disabled=true;let opened=false;const open=()=>{if(opened)return;opened=true;mic.disabled=false;hd.textContent='Your turn! Tap the mic and say it';mic.click()};playES(q.es,()=>setTimeout(open,250));setTimeout(open,4000);return}
     stopES();stopRec();rec=new SRECOG();rec.lang='es-419';rec.interimResults=false;rec.maxAlternatives=10;rec.continuous=false;
     let got=false;on=true;mic.classList.add('listening');hd.textContent='Listening... say it now!';
     rec.onresult=e=>{got=true;const heard=[...e.results[0]].map(x=>x.transcript);on=false;mic.classList.remove('listening');hd.textContent='You said: "'+heard[0]+'"';done(matchSpeech(heard,q.w))};
     rec.onerror=e=>{on=false;mic.classList.remove('listening');hd.textContent=e.error==='not-allowed'?'The mic is blocked. Allow it in the browser settings, or tap Skip.':e.error==='no-speech'?"I didn't hear anything. Try again, or tap Skip.":'Tap the mic to try again, or tap Skip.'};
     rec.onend=()=>{if(on&&!got){on=false;mic.classList.remove('listening');hd.textContent="I didn't catch that. Try again, or tap Skip."}};
-    try{rec.start()}catch(e){on=false;mic.classList.remove('listening');hd.textContent='Could not start the mic. Tap Skip.'}};
+    const back=()=>{setSession('playback');actx()};const oe=rec.onend;rec.onend=()=>{back();oe&&oe()};
+    setSession('play-and-record');
+    try{rec.start()}catch(e){back();on=false;mic.classList.remove('listening');hd.textContent='Could not start the mic. Tap Skip.'}};
   $('#hearBtn').onclick=()=>playES(q.esWrong);
   $('#skipSp').onclick=()=>{if(R.cur.done)return;stopRec();R.cur.done=true;playES(q.esWrong,()=>{R.cur.done=false;next()})};
 }
@@ -1125,9 +1132,15 @@ async function idbDel(k){try{const db=await idb();await new Promise(res=>{const 
 idbAll().then(all=>{Object.assign(VR,all);if(!$('#home').hidden)renderVoicePicker();loadRepoClips()});
 
 /* playback */
-function actx(){try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume();return AC}catch(e){return null}}
+/* iPad: 'playback' keeps sound on the loud speaker and plays even in silent mode. Using the mic switches the iPad to
+   record mode (quiet earpiece, or audio paused), so we switch back after every mic use and wake audio on every tap. */
+function setSession(t){try{if(navigator.audioSession)navigator.audioSession.type=t}catch(e){}}
+setSession('playback');
+function actx(){try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();if(AC.state!=='running')AC.resume();return AC}catch(e){return null}}
+document.addEventListener('pointerdown',()=>{if(AC&&AC.state!=='running')try{AC.resume()}catch(e){}},true);
+const audioOK=()=>{const a=actx();return !!a&&a.state==='running'};
 function clipBuf(k){if(VC[k])return VC[k];const v=VR[k],a=actx();if(!v||!a)return null;const i16=new Int16Array(v.pcm),b=a.createBuffer(1,i16.length,v.sr),d=b.getChannelData(0);for(let i=0;i<i16.length;i++)d[i]=i16[i]/32768;return VC[k]=b}
-function useMine(){return DB.myVoice!==false&&Object.keys(VR).length>0}
+function useMine(){return DB.myVoice===true&&Object.keys(VR).length>0}
 /* Volume: every recorded clip (yours and the Spanish ones) is leveled to the same loudness, then DB.vgain
    lets a grown-up match it to the iPad voice by ear. A limiter keeps boosted clips from crackling. */
 const VTARGET=0.1;let VOUT=null;const RMS=new WeakMap();
@@ -1149,7 +1162,7 @@ function playClips(keys,id,done){const a=actx();if(!a||!keys.length){done();retu
   setTimeout(()=>{if(id===SPK_ID)done()},(t-a.currentTime)*1000+60)}
 function speak(t,mood='q',done){
   const id=++SPK_ID;stopClips();
-  if(useMine()){const text=speakable(t),parts=(text.match(/[^.!?]+[.!?]*/g)||[]).map(s=>s.trim()).filter(s=>/[a-z0-9]/i.test(s));
+  if(useMine()&&audioOK()){const text=speakable(t),parts=(text.match(/[^.!?]+[.!?]*/g)||[]).map(s=>s.trim()).filter(s=>/[a-z0-9]/i.test(s));
     const plan=parts.map(s=>({s,k:clipKeys(s)}));
     if(plan.some(p=>p.k&&p.k.length)){try{speechSynthesis.cancel()}catch(e){}let i=0;
       const step=()=>{if(id!==SPK_ID)return;if(i>=plan.length){done&&done();return}const p=plan[i++];if(p.k)playClips(p.k,id,step);else tts(p.s,mood,step)};step();return}}
@@ -1289,7 +1302,7 @@ function renderHome(){
   const a=document.createElement('button');a.className='pcard add';a.textContent='+ Add player';a.onclick=()=>go('add');box.appendChild(a);
   $('#editBtn').textContent=editing?'Done editing':'Edit players';$('#editBtn').hidden=!DB.players.length;
   renderVoicePicker();$('#sndChk').checked=DB.sound!==false;
-  {const S=voiceScript(),n=S.filter(x=>VR[x.k]).length;$('#myVoiceChk').checked=DB.myVoice!==false;$('#myVoiceChk').disabled=!n;
+  {const S=voiceScript(),n=S.filter(x=>VR[x.k]).length;$('#myVoiceChk').checked=DB.myVoice===true;$('#myVoiceChk').disabled=!n;
    $('#myVoiceBtn').textContent=n?`Your voice: ${n} of ${S.length} lines`:'Record your voice'}
 }
 $('#editBtn').onclick=()=>{editing=!editing;$('#confirmDel').hidden=true;renderHome()};
@@ -1505,7 +1518,7 @@ function next(){
   ask();
 }
 function ask(){
-  if(R.cur.q.repeat){const q=R.cur.q;speak(q.q,'q',()=>{if(R.cur&&R.cur.q===q)playES(q.es)})}else if(R.cur.q.es)playES(R.cur.q.es);else if(P.read)speak(R.cur.q.say||R.cur.q.q);
+  if(R.cur.q.repeat){const q=R.cur.q;let once=false;const word=()=>{if(once||!R.cur||R.cur.q!==q)return;once=true;playES(q.es)};speak(q.q,'q',word);setTimeout(word,2200)}else if(R.cur.q.es)playES(R.cur.q.es);else if(P.read)speak(R.cur.q.say||R.cur.q.q);
   /* little ones who stall: after a while, read it again and wiggle the answers */
   if(isKid(P))R.tIdle=setTimeout(()=>{if(R.cur.done)return;$('#answers').classList.add('nudge');buddySay('Tap an answer!');if(P.read)speak((R.cur.q.say||R.cur.q.q)+' Tap an answer.')},14000);
 }
