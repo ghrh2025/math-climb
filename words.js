@@ -56,6 +56,58 @@ function rhyme(){
   const q=picQ(`Which one rhymes with ${t}?`,a,others,{say:`Which one rhymes with ${t}?`,vis:bigPic(t)});q._m={kind:'rhyme',t,k};return q;
 }
 
+/* ---------------- word families ---------------- */
+const FAMP={at:['cat','hat','bat','rat'],ap:['map','cap'],ox:['fox','box'],ug:['bug','hug'],og:['dog','frog']};
+function famK(){const k=pick(Object.keys(FAMP));const [t,a]=shuffle(FAMP[k].slice()).slice(0,2);
+  const others=Object.keys(FAMP).filter(x=>x!==k).flatMap(x=>FAMP[x]).concat(['sun','pig','bed','egg','bus']);
+  const q=picQ(`Which one ends with "${k}", like ${t}?`,a,others,{say:`${t}. ${k}. Which one ends with ${k}, like ${t}?`,vis:bigPic(t)});q._m={kind:'famK',k};return q}
+const FAMT={at:['cat','hat','bat','mat','sat','rat'],an:['can','fan','man','pan','ran','van'],ap:['cap','map','nap','tap','lap'],ig:['big','dig','pig','wig','fig'],in:['pin','win','fin','tin','bin'],
+ op:['hop','mop','top','pop','stop'],ot:['hot','pot','dot','not','got'],ug:['bug','hug','mug','rug','dug'],un:['bun','fun','run','sun'],et:['net','pet','wet','jet','get'],en:['hen','pen','ten','men'],
+ ell:['bell','fell','tell','well','shell'],ill:['hill','fill','will','pill'],ake:['cake','lake','make','take','bake'],ight:['light','night','right','might','fight']};
+function famread(){const ks=Object.keys(FAMT),k=pick(ks);
+  if(Math.random()<.5){const a=pick(FAMT[k]);const ds=ks.filter(x=>x!==k).flatMap(x=>FAMT[x]);
+    const q=txtQ(`Which word is in the -${k} family?`,a,ds,{n:4,say:`Which word is in the ${k} family?`});q._m={kind:'famread',k};return q}
+  const [w,a]=shuffle(FAMT[k].filter(x=>x.length===k.length+1)).slice(0,2);if(!w||!a)return famread();
+  const ds=uniq([a[0]+w.slice(1).split('').reverse().join(''),...ks.filter(x=>x!==k).map(x=>a[0]+x),w]).filter(x=>x!==a);
+  const q=txtQ(`Change the ${w[0]} in ${w} to ${a[0]}`,a,ds,{n:4,say:`Start with ${w}. Change the first sound to ${a[0]}. What word do you make?`,vis:big(w)});q._m={kind:'famread',k};return q}
+
+/* ---------------- grammar: pronouns, end marks and commas, subjects and predicates, adverbs ---------------- */
+const PRON=[['Sam','ran to the park.','He'],['Mom','made pancakes.','She'],['The dog','wagged its tail.','It'],['Ben and Ava','played tag.','They'],['My sister','likes to draw.','She'],['Dad','fixed the bike.','He'],
+ ['The ball','rolled away.','It'],['The kids','ate lunch.','They'],['Grandpa','told a story.','He'],['Tessa and I','read a book.','We'],['Lily','jumped high.','She'],['The cars','went fast.','They']];
+function pron(){const [s,rest,a]=pick(PRON);const q=txtQ(`Which word can take the place of "${s}"?`,a,['He','She','It','They','We'].filter(x=>x!==a),{n:4,say:`${s} ${rest} Which word can take the place of ${s}?`,vis:passage(`<u>${s}</u> ${rest}`)});q._m={kind:'pron'};return q}
+const MARK=[['Wow, look at that rainbow','!'],['Watch out for the ball','!'],['We won the game','!'],['Where is my hat','?'],['Can I have a snack','?'],['What time is it','?'],['The cat is asleep','.'],['I like to read books','.'],['We went to the store','.'],['Ouch, that hurts','!'],['Do you like pizza','?'],['My shoes are blue','.']];
+const COMMA=[['We need eggs, milk, and bread.',['We need eggs milk, and bread.','We, need eggs milk and bread.','We need, eggs, milk and bread.']],
+ ['I saw a cat, a dog, and a bird.',['I saw a cat a dog, and a bird.','I saw, a cat a dog and a bird.','I, saw a cat, a dog and a bird.']],
+ ['Yes, I can help you.',['Yes I, can help you.','Yes I can, help you.','Yes I can help, you.']],
+ ['We ate on May 4, 2026.',['We ate on May, 4 2026.','We, ate on May 4 2026.','We ate, on May 4 2026.']],
+ ['My bag has pens, paper, and glue.',['My bag has pens paper, and glue.','My, bag has pens paper and glue.','My bag, has pens paper and glue.']]];
+function punct2(){if(Math.random()<.6){const [s,a]=pick(MARK);const q=txtQ(`Which mark goes at the end?`,a,['.','?','!'].filter(x=>x!==a),{n:3,say:`${s}. Which mark goes at the end? A period, a question mark, or an exclamation point?`,vis:passage(s+' ___'),lab:{'.':'period','?':'question mark','!':'exclamation point'}});q._m={kind:'punct2'};return q}
+  const [a,ds]=pick(COMMA);const q=txtQ('Which one has the commas in the right places?',a,ds,{n:4,say:'Which sentence has the commas in the right places?'});q._m={kind:'comma'};return q}
+const SP=[['The big dog','barked at the mailman.'],['My little brother','fell asleep in the car.'],['Three birds','sat on the fence.'],['Our teacher','read us a funny story.'],['The tall giraffe','ate leaves from the tree.'],
+ ['A red balloon','floated into the sky.'],['The happy kids','ran onto the playground.'],['Grandma','baked cookies for us.'],['The yellow school bus','stopped at the corner.'],['My best friend','came to my party.']];
+function subjpred(){const [s,p]=pick(SP),wantS=Math.random()<.5,a=wantS?s:p,other=wantS?p:s;const words=(s+' '+p).replace('.','').split(' ');
+  const sw=s.split(' '),pw=p.replace('.','').split(' ');const cross=sw[sw.length-1]+' '+pw[0];  /* wrong answers never sit inside the right one */
+  const ds=wantS?[p,cross,pw.slice(-2).join(' ')]:[s,s+' '+pw[0],cross];
+  const q=txtQ(wantS?'Which part is the subject (who or what)?':'Which part is the predicate (what they do)?',a,ds,{n:4,say:`${s} ${p} ${wantS?'Which part is the subject? It tells who or what.':'Which part is the predicate? It tells what they do.'}`,vis:passage(s+' '+p)});q._m={kind:'subjpred'};return q}
+const ADV=[['The turtle walked slowly to the pond.','slowly'],['She sang loudly in the shower.','loudly'],['The kids played happily outside.','happily'],['He quickly ate his lunch.','quickly'],['The baby slept quietly.','quietly'],
+ ['We carefully crossed the street.','carefully'],['The rabbit hopped quickly away.','quickly'],['Dad gently held the bird.','gently'],['The wind blew softly.','softly'],['I will finish my homework soon.','soon']];
+function adverb(){const [s,a]=pick(ADV);const ws=s.replace('.','').split(' ').filter(w=>w!==a&&w.length>2&&!/^(The|the|and|his|her)$/.test(w));
+  const q=txtQ('Which word is an adverb (tells how or when)?',a,shuffle(ws).slice(0,3),{n:4,say:`${s} Which word tells how or when?`,vis:passage(s)});q._m={kind:'adverb'};return q}
+
+/* ---------------- reading smarts: fact or opinion, cause and effect ---------------- */
+const FO=[['Dogs have four legs.','Fact'],['Dogs are the best pets.','Opinion'],['The sun is a star.','Fact'],['Summer is the most fun season.','Opinion'],['Ohio is a state.','Fact'],['Pizza tastes better than tacos.','Opinion'],
+ ['A week has seven days.','Fact'],['Math is the easiest subject.','Opinion'],['Ice melts when it gets warm.','Fact'],['Blue is the prettiest color.','Opinion'],['Birds have feathers.','Fact'],['Cats are cuter than dogs.','Opinion'],
+ ['Water freezes when it gets very cold.','Fact'],['Recess should be longer.','Opinion'],['Spiders have eight legs.','Fact'],['Rainy days are boring.','Opinion']];
+function factop(){const [s,a]=pick(FO);const q=txtQ('Is this a fact or an opinion?',a,[a==='Fact'?'Opinion':'Fact'],{n:2,say:`${s} Is this a fact, something you can check, or an opinion, what someone thinks?`,vis:passage(s)});q._m={kind:'factop'};return q}
+const CE=[['It rained all day,','so the soccer game was canceled.','Why was the game canceled?','It rained all day.',['The players were tired.','It was too hot.','The ball was lost.']],
+ ['Mia forgot her coat,','so she was cold at recess.','Why was Mia cold?','She forgot her coat.',['She ran too fast.','She ate ice cream.','It was summer.']],
+ ['The plant did not get water,','so its leaves turned brown.','What happened because the plant did not get water?','Its leaves turned brown.',['It grew taller.','It got new flowers.','It turned blue.']],
+ ['Leo practiced every day,','so he got better at piano.','Why did Leo get better at piano?','He practiced every day.',['He got a new piano.','He watched TV.','He went to bed early.']],
+ ['The ice cream sat in the sun,','so it melted.','What happened because the ice cream sat in the sun?','It melted.',['It froze.','It got bigger.','It turned to chocolate.']],
+ ['The baby was hungry,','so she started to cry.','Why did the baby cry?','She was hungry.',['She was sleepy.','She saw a dog.','She wanted a toy.']],
+ ['We left the door open,','so the cat ran outside.','Why did the cat get outside?','We left the door open.',['The cat was hungry.','It was raining.','The window broke.']]];
+function cause(){const [c,e,q0,a,ds]=pick(CE);const q=txtQ(q0,a,ds,{n:4,say:`${c} ${e} ${q0}`,vis:passage(c+' '+e)});q._m={kind:'cause'};return q}
+
 /* ---------------- syllables ---------------- */
 const SYL={cat:1,dog:1,sun:1,tree:1,fish:1,ball:1,tiger:2,rabbit:2,spider:2,pizza:2,monkey:2,apple:2,table:2,pencil:2,flower:2,banana:3,elephant:3,butterfly:3,dinosaur:3,strawberry:3,umbrella:3,tomato:3,computer:3,watermelon:4,alligator:4,caterpillar:4,helicopter:4,refrigerator:5};
 function syll(){const w=pick(Object.keys(SYL));
@@ -276,6 +328,7 @@ function story(bank,label){return function(){const [t,q0,a,d]=pick(bank);
 const S=(id,g,n,f)=>({id,g,n,f});
 const SK=[
  S('w_rhyme','K','Rhymes',rhyme),
+ S('w_famK','K','Word families',famK),
  S('w_syll','K','Count the claps',syll),
  S('w_letter','K','Find the letter',letter),
  S('w_letterpic','K','Letters and pictures',letterpic),
@@ -287,6 +340,7 @@ const SK=[
  S('w_cvctxt','K','Pick the word',cvctxt),
  S('w_cvcspell','K','Spell short words',cvcspell),
  S('w_cat','1','Sorting words',category),
+ S('w_famread','1','Read word families',famread),
  S('w_digread','1','Letter teams: sh ch th wh',digread),
  S('w_digspell','1','Spell letter teams',digspell),
  S('w_blendread','1','Blends',blendread),
@@ -310,6 +364,10 @@ const SK=[
  S('w_syn','2','Same meaning',synonym),
  S('w_prefix','2','Word beginnings',prefix),
  S('w_suffix','2','Word endings',suffix),
+ S('w_pron','2','Pronouns',pron),
+ S('w_punct2','2','! and commas',punct2),
+ S('w_factop','2','Fact or opinion',factop),
+ S('w_cause','2','Cause and effect',cause),
  S('w_story2','2','Stories',story(P2,'story2')),
  S('w_plural2','3','Tricky plurals',plural(PL3.concat(PLI),'plural2')),
  S('w_homo','3','Words that sound alike',homophone),
@@ -317,6 +375,8 @@ const SK=[
  S('w_prefixmean','3','What prefixes mean',prefixmean),
  S('w_pos','3','Nouns, verbs and describing words',pos),
  S('w_multi','3','Long words',multi),
+ S('w_subjpred','3','Subjects and predicates',subjpred),
+ S('w_adverb','3','Adverbs',adverb),
  S('w_story3','3','Longer stories',story(P3,'story3')),
 ];
 const ORDER=SK.map(s=>s.id);
@@ -325,10 +385,13 @@ const MODULES=[
  {id:'wletters',n:'Letters',gl:'Aa',gr:'K',ids:['w_letter','w_letterpic','w_case']},
  {id:'wcvc',n:'Reading Short Words',gl:'cat',gr:'K',ids:['w_cvcpic','w_missing','w_cvctxt','w_cvcspell']},
  {id:'wteams',n:'Letter Teams',gl:'sh',gr:'1–2',ids:['w_digread','w_digspell','w_blendread','w_blendspell','w_silentread','w_silentpair','w_vtread','w_rcread','w_vtspell']},
+ {id:'wfam',n:'Word Families',gl:'-at',gr:'K–1',ids:['w_famK','w_famread']},
  {id:'wheart',n:'Heart Words',gl:'the',gr:'K–3',ids:['w_sight1','w_sight2','w_sight3','w_sight4']},
  {id:'wsent',n:'Sentences',gl:'. ?',gr:'1',ids:['w_caps','w_endmark','w_cloze']},
  {id:'wwork',n:'Word Work',gl:'+ing',gr:'1–3',ids:['w_plural1','w_compound','w_past','w_contract','w_prefix','w_suffix','w_plural2','w_prefixmean','w_pos','w_multi']},
  {id:'wmean',n:'Word Meanings',gl:'≈',gr:'1–3',ids:['w_cat','w_ant','w_syn','w_homo']},
+ {id:'wgram',n:'Grammar',gl:'He!',gr:'2–3',ids:['w_pron','w_punct2','w_subjpred','w_adverb']},
+ {id:'wsmart',n:'Reading Smarts',gl:'🤔',gr:'2',ids:['w_factop','w_cause']},
  {id:'wread',n:'Stories',gl:'📖',gr:'1–3',ids:['w_story1','w_story2','w_story3']},
 ];
 return{SK,ORDER,MODULES,PIC};

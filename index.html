@@ -324,6 +324,9 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--pc);outline-off
 /* ---- words world, streaks, daily path ---- */
 .em{font-size:clamp(2.6rem,12vw,4rem);line-height:1;font-family:system-ui,"Apple Color Emoji","Segoe UI Emoji",sans-serif}
 .ans:has(.em){min-height:112px}
+.hc{display:grid;grid-template-columns:repeat(3,64px);gap:4px;justify-content:center;margin:8px auto}
+.hc i,.hc b{display:grid;place-items:center;height:52px;border-radius:10px;background:var(--paper);border:2px solid var(--line);font-style:normal;font-weight:800;font-size:1.3rem}
+.hc .hq{background:var(--pcsoft);border-color:var(--pc);color:var(--pc)}
 .wordbig{font-family:var(--display);font-weight:800;font-size:clamp(2.6rem,12vw,4.2rem);text-align:center;margin:6px 0;letter-spacing:.02em}
 .picbig{font-size:clamp(4rem,20vw,6.5rem);text-align:center;line-height:1.1;font-family:system-ui,"Apple Color Emoji","Segoe UI Emoji",sans-serif}
 .passage{font-size:1.3rem;line-height:1.55;background:var(--card);border:2px solid var(--line);border-radius:16px;padding:14px 16px;text-align:left;font-weight:600}
@@ -876,6 +879,11 @@ const SK2=[
  {id:'angsum',g:'8',n:'Triangle angles',f:()=>{const a=r(30,80),b=r(30,180-a-20),c=180-a-b;return U(`A triangle has angles ${a}° and ${b}°. Third angle?`,c+'°',[c+10,180-a,360-a-b].map(x=>x+'°'),{say:`A triangle has angles of ${a} and ${b} degrees. What is the third angle?`})}},
 ];
 SK2.push(
+ {id:'hund',g:'1',n:'Hundreds chart',f:()=>{
+   /* a 3x3 piece of the 1-100 chart with one number hidden; neighbors are +1/-1 across and +10/-10 down/up */
+   const r0=r(0,7),c0=r(0,7),hr=r(0,2),hc=r(0,2),v=(i,j)=>(r0+i)*10+(c0+j)+1,a=v(hr,hc);
+   let g='<div class="hc">';for(let i=0;i<3;i++)for(let j=0;j<3;j++)g+=i===hr&&j===hc?'<b class="hq">?</b>':`<i>${v(i,j)}</i>`;g+='</div>';
+   return U('What number is hiding?',a,[a+1,a-1,a+10,a-10,a+11,a-9].filter(x=>x>0&&x<=100&&x!==a),{vis:g,say:'Look at the hundreds chart. What number is hiding?'})}},
  {id:'coinid',g:'1',n:'Coin names',f:()=>{const k=pick(['penny','nickel','dime','quarter']);const opts=shuffle(['penny','nickel','dime','quarter']);const oh={},lab={};opts.forEach(o=>{oh[o]=coinOne(o,true,false);lab[o]='the '+o});return{q:`Find the ${k}`,a:k,opts,oh,lab,vis:`<span class="cic big" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16.5 8.5a5 5 0 010 7M19 6a8.5 8.5 0 010 12"/></svg></span>`,say:`Tap the ${k}!`}}},
  {id:'coinval',g:'1',n:'Coin values',f:()=>{const k=pick(['penny','nickel','dime','quarter']);return U(`How much is a ${k}?`,COIN[k][1]+'¢',['1¢','5¢','10¢','25¢'],{vis:`<div class="coins">${coinOne(k,false)}</div>`})}},
  {id:'coinwords',g:'2',n:'Dime + nickel + penny',f:()=>{const names=['quarter','dime','nickel','penny'],k=r(2,4),pick4=[...Array(k)].map(()=>pick(Math.random()<.3?names:names.slice(1))).sort((a,b)=>names.indexOf(a)-names.indexOf(b));const t=sum(pick4.map(x=>COIN[x][1]));const cnt=n=>pick4.filter(x=>x===n).length;return U(pick4.join(' + '),t+'¢',[t+1,t-1,t+5,t-5,t+10,k].filter(x=>x>0&&x!==t).map(x=>x+'¢'),{vis:coinsVis(cnt('quarter'),cnt('dime'),cnt('nickel'),cnt('penny'),false),say:`${pick4.join(' plus ')}. How much money?`})}},
@@ -887,7 +895,7 @@ const GR={K:0,'1':1,'2':2,'3':3,'4':4,'5':5,'6':6,'7':7,'8':8};
 const BYID={};SK0.concat(SK1,SK2).forEach(s=>BYID[s.id]=s);
 const ORDER=[
  'count5','shapes','count10','next','k3d','more','pattern','longer','add5','sub5','teen','add10','sub10',
- 'count20','compare','tally','doubles','make10','add20','sub20','add3','missadd','addtens','shapes2','halves','timehr','coinid','coinval','tens','plus10','word1',
+ 'count20','compare','tally','doubles','make10','add20','sub20','add3','missadd','addtens','shapes2','halves','timehr','coinid','coinval','tens','plus10','hund','word1',
  'add2d','placeval','expanded','add2dr','sub2d','compare3','more100','skip','evenodd','numline','coins','coinwords','ruler','time5','add3d','sub3d','bargraph','coinsq','arrays','word2',
  'x2510','x34','xall','div','missmul','mult10','frac','fracline','round10','round100','sub3dr','rule','area','perim','scalegraph','elapsed','word3',
  'x2d1d','x10','factor','prime','add4d','div4','eqfrac','fraccmp','mixed','dec100','deccmp','divr','roundbig','angle','convert','change','word4',
@@ -902,7 +910,7 @@ const OLD_IDS=SK0.map(s=>s.id);
 
 /* ---------- game modules: each is a slice of the ladder ---------- */
 let MODULES=[
- {id:'count',n:'Counting & Place Value',gl:'123',gr:'K–4',ids:['count5','count10','next','more','teen','count20','compare','tens','plus10','placeval','expanded','compare3','more100','skip','evenodd','roundbig']},
+ {id:'count',n:'Counting & Place Value',gl:'123',gr:'K–4',ids:['count5','count10','next','more','teen','count20','compare','tens','plus10','hund','placeval','expanded','compare3','more100','skip','evenodd','roundbig']},
  {id:'addsub',n:'Add & Subtract',gl:'+ −',gr:'K–4',ids:['add5','sub5','add10','sub10','doubles','make10','add20','sub20','add3','missadd','addtens','add2d','add2dr','sub2d','add3d','sub3d','sub3dr','add4d']},
  {id:'shapes',n:'Shapes & Patterns',gl:'△',gr:'K–1',ids:['shapes','k3d','pattern','shapes2','halves']},
  {id:'clock',n:'Clock Tower',gl:'3:00',gr:'1–3',ids:['timehr','time5','elapsed']},
@@ -953,6 +961,12 @@ const ALLW=SK.map((x,i)=>i).filter(i=>i>=NM);
 const MODW=WK.MODULES;MODW.forEach(M=>M.pool=M.ids.map(id=>IDX[id]).sort((a,b)=>a-b));
 /* ---------- Español world (Habla): words, recordings, speaking, plus new units ---------- */
 const NW=SK.length;
+/* New games (Dec 2026): a kid already climbing above a new game's grade gets it counted as done; same-grade games enter normally. */
+const NEW_DEC6=['hund','w_famK','w_famread','w_pron','w_punct2','w_factop','w_cause','w_subjpred','w_adverb'];
+DB.players.forEach(p=>{if(p.v6)return;p.sk=p.sk||{};
+  const fg=ids=>{for(const i of ids){const s=SK[i];if(!NEW_DEC6.includes(s.id)&&!st(p,s.id).m)return GR[s.g]}return 9};
+  const mg=fg(SK.map((s,i)=>i).filter(i=>i<NM)),wg=p.wstart?fg(SK.map((s,i)=>i).filter(i=>i>=NM&&i<NW)):0;
+  NEW_DEC6.forEach(id=>{const i=IDX[id];if(i==null||p.sk[id])return;const g=GR[SK[i].g],lim=i<NM?mg:wg;if(g<lim)st(p,id).m=true});p.v6=1});
 const SRECOG=window.SpeechRecognition||window.webkitSpeechRecognition;
 /* Pre-readers (Words level 'Just starting' or not set): Spanish questions must be answerable by listening, pictures or speaking. */
 const ES=window.makeSpanish({pick,shuffle,r,SR:!!SRECOG,pre:()=>!!(P&&(!P.wstart||P.wstart==='K'))});
