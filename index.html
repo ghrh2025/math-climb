@@ -395,6 +395,10 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--pc);outline-off
       <p class="hint" id="myVoiceNote">Read a short script once, and the app cheers and asks the little-kid questions in your voice.</p>
       <div class="vrow"><button class="btn ghost" id="myVoiceBtn" type="button">Record your voice</button></div>
       <label class="check"><input type="checkbox" id="myVoiceChk"> Use my recorded voice</label>
+      <div class="vrow" style="align-items:center;gap:10px;flex-wrap:wrap"><span style="font-weight:700">My voice volume</span>
+        <input type="range" id="vgain" min="0.25" max="2.5" step="0.05" style="flex:1;min-width:140px"><span id="vgainV" style="min-width:3.2em"></span>
+        <button class="btn ghost" id="vgainTest" type="button">Compare</button></div>
+      <p class="hint">Tap Compare: you hear your voice, then the iPad voice. Slide until they sound the same.</p>
       <p class="hint">On iPad, a more natural voice is free: Settings, Accessibility, Spoken Content, Voices, English. Download an "Enhanced" or "Premium" voice, then pick it here.</p>
     </div>
   </section>
@@ -959,7 +963,10 @@ const esAfterText=q=>q.esAfter||q.es||null;
 let ESREC=null,ESLOAD=null,esAudio=null;
 const normES=t=>String(t).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[¿?¡!.,…]/g,'').replace(/\s+/g,' ').trim();
 function loadESRec(){if(ESLOAD)return ESLOAD;ESLOAD=fetch('es-recordings.json').then(r=>r.ok?r.json():[]).then(a=>{ESREC={};a.forEach(c=>{ESREC[normES(c.word)]=c.audio})}).catch(()=>{ESREC={}});return ESLOAD}
-function stopES(){try{if(esAudio){esAudio.pause();esAudio=null}speechSynthesis.cancel()}catch(e){}}
+let esSrc=null;const ESBUF={};
+function stopES(){try{if(esSrc){esSrc.onended=null;esSrc.stop();esSrc=null}if(esAudio){esAudio.pause();esAudio=null}speechSynthesis.cancel()}catch(e){}}
+async function esBuf(clip){if(ESBUF[clip])return ESBUF[clip];const a=actx();const ab=await (await fetch(clip)).arrayBuffer();
+  const b=await new Promise((ok,no)=>a.decodeAudioData(ab,ok,no));return ESBUF[clip]=b}
 async function playES(text,onEnd){
   stopES();await loadESRec();
   let done=false;const fin=()=>{if(done)return;done=true;esAudio=null;if(onEnd)onEnd()};
@@ -971,7 +978,8 @@ async function playES(text,onEnd){
     a.play().catch(()=>devVoice());
     setTimeout(()=>{if(a.paused&&a.readyState<3){a.pause();devVoice()}},5000)};
   const devVoice=()=>{if(done)return;try{const u=new SpeechSynthesisUtterance(text);u.lang='es-MX';u.rate=.7;const vs=speechSynthesis.getVoices();const v=vs.find(v=>v.lang.startsWith('es')&&/paulina|jorge|monica|natural|premium|enhanced/i.test(v.name))||vs.find(v=>v.lang==='es-MX')||vs.find(v=>v.lang.startsWith('es'));if(v)u.voice=v;u.onend=fin;speechSynthesis.speak(u)}catch(e){fin()}};
-  if(clip){const a=new Audio(clip);esAudio=a;a.onended=fin;a.onerror=viaTTS;a.play().catch(viaTTS)}else viaTTS();
+  const viaTag=()=>{const a=new Audio(clip);esAudio=a;a.onended=fin;a.onerror=viaTTS;a.play().catch(viaTTS)};
+  if(clip){const ac=actx();if(!ac)return viaTag();esBuf(clip).then(b=>{if(done)return;stopES();const s=ac.createBufferSource();s.buffer=b;s.connect(clipGain(b));s.onended=()=>{esSrc=null;fin()};esSrc=s;s.start()}).catch(viaTag)}else viaTTS();
 }
 /* speaking check: very forgiving for kids (ported from Habla) */
 const lev=(a,b)=>{const m=a.length,n=b.length,dp=Array.from({length:m+1},()=>Array(n+1).fill(0));for(let i=0;i<=m;i++)dp[i][0]=i;for(let j=0;j<=n;j++)dp[0][j]=j;for(let i=1;i<=m;i++)for(let j=1;j<=n;j++)dp[i][j]=Math.min(dp[i-1][j]+1,dp[i][j-1]+1,dp[i-1][j-1]+(a[i-1]!==b[j-1]?1:0));return dp[m][n]};
@@ -1120,6 +1128,12 @@ idbAll().then(all=>{Object.assign(VR,all);if(!$('#home').hidden)renderVoicePicke
 function actx(){try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume();return AC}catch(e){return null}}
 function clipBuf(k){if(VC[k])return VC[k];const v=VR[k],a=actx();if(!v||!a)return null;const i16=new Int16Array(v.pcm),b=a.createBuffer(1,i16.length,v.sr),d=b.getChannelData(0);for(let i=0;i<i16.length;i++)d[i]=i16[i]/32768;return VC[k]=b}
 function useMine(){return DB.myVoice!==false&&Object.keys(VR).length>0}
+/* Volume: every recorded clip (yours and the Spanish ones) is leveled to the same loudness, then DB.vgain
+   lets a grown-up match it to the iPad voice by ear. A limiter keeps boosted clips from crackling. */
+const VTARGET=0.1;let VOUT=null;const RMS=new WeakMap();
+function vout(){const a=actx();if(!a)return null;if(!VOUT){VOUT=a.createDynamicsCompressor();VOUT.threshold.value=-10;VOUT.knee.value=6;VOUT.ratio.value=10;VOUT.attack.value=.003;VOUT.release.value=.15;VOUT.connect(a.destination)}return VOUT}
+function rmsOf(b){if(RMS.has(b))return RMS.get(b);const d=b.getChannelData(0);let s=0,n=0;for(let i=0;i<d.length;i+=4){const v=d[i];if(Math.abs(v)>.01){s+=v*v;n++}}const r=n?Math.sqrt(s/n):VTARGET;RMS.set(b,r);return r}
+function clipGain(b){const a=actx(),g=a.createGain();g.gain.value=Math.max(.3,Math.min(6,VTARGET/rmsOf(b)))*(DB.vgain||1);g.connect(vout());return g}
 function clipKeys(sentence){
   const t=vnorm(sentence).split(' ').filter(Boolean),out=[];let i=0;
   while(i<t.length){let hit=false;
@@ -1131,7 +1145,7 @@ function clipKeys(sentence){
 let SPK_ID=0,SRC=[];
 function stopClips(){SRC.forEach(s=>{try{s.stop()}catch(e){}});SRC=[]}
 function playClips(keys,id,done){const a=actx();if(!a||!keys.length){done();return}
-  let t=a.currentTime+.03;keys.forEach(k=>{const b=clipBuf(k);if(!b)return;const s=a.createBufferSource();s.buffer=b;s.connect(a.destination);s.start(t);SRC.push(s);t+=b.duration+.06});
+  let t=a.currentTime+.03;keys.forEach(k=>{const b=clipBuf(k);if(!b)return;const s=a.createBufferSource();s.buffer=b;s.connect(clipGain(b));s.start(t);SRC.push(s);t+=b.duration+.06});
   setTimeout(()=>{if(id===SPK_ID)done()},(t-a.currentTime)*1000+60)}
 function speak(t,mood='q',done){
   const id=++SPK_ID;stopClips();
@@ -1249,6 +1263,11 @@ $('#ghSave').onclick=ghSave;
 $('#ghTokChange').onclick=()=>{ghTokSet('');ghUi()};
 
 $('#myVoiceChk').onchange=e=>{DB.myVoice=e.target.checked;save();speak('Great job!','cheer')};
+const showVg=()=>{$('#vgain').value=DB.vgain||1;$('#vgainV').textContent=Math.round((DB.vgain||1)*100)+'%'};showVg();
+$('#vgain').oninput=e=>{DB.vgain=+e.target.value;save();showVg()};
+$('#vgainTest').onclick=()=>{actx();const k=Object.keys(VR).find(k=>/great job/.test(k))||Object.keys(VR)[0];
+  const ipad=()=>setTimeout(()=>tts(k?k:'Great job!','cheer'),350);
+  if(k){const id=++SPK_ID;stopClips();playClips([k],id,ipad)}else{const ESK=ESREC&&Object.keys(ESREC)[0];if(ESK)playES(ESK,()=>setTimeout(()=>tts('Great job!','cheer'),350));else tts('Record your voice first.')}};
 
 /* ---------- navigation (rec added) ---------- */
 const SECTIONS=['home','add','world','map','play','grid','rec','me'];
@@ -1486,7 +1505,7 @@ function next(){
   ask();
 }
 function ask(){
-  if(R.cur.q.es)playES(R.cur.q.es);else if(P.read)speak(R.cur.q.say||R.cur.q.q);
+  if(R.cur.q.repeat){const q=R.cur.q;speak(q.q,'q',()=>{if(R.cur&&R.cur.q===q)playES(q.es)})}else if(R.cur.q.es)playES(R.cur.q.es);else if(P.read)speak(R.cur.q.say||R.cur.q.q);
   /* little ones who stall: after a while, read it again and wiggle the answers */
   if(isKid(P))R.tIdle=setTimeout(()=>{if(R.cur.done)return;$('#answers').classList.add('nudge');buddySay('Tap an answer!');if(P.read)speak((R.cur.q.say||R.cur.q.q)+' Tap an answer.')},14000);
 }

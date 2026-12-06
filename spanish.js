@@ -46,10 +46,11 @@ function preQ(topic,ws,pics){
   const hearpic=(pool)=>{const w=pick(pool),o=[w];for(const x of shuffle(pool.slice())){if(o.length>=3)break;if(x!==w&&x.img!==w.img)o.push(x)}
     const oh={},lab={};o.forEach(x=>{oh[x.es]=em(x.img);lab[x.es]=x.en});
     return{q:'Listen. Tap the picture.',a:w.es,opts:shuffle(o.map(x=>x.es)),oh,lab,es:clean(w.es),say:'',vis:'<div class="listen">🔊</div>'}};
-  const speak=(w,pic)=>({kind:'speak',w,q:'Say it in Spanish!',a:'__ok',opts:['__ok','__no'],oh:{__ok:'✅',__no:'❌'},lab:{__ok:'said it',__no:'try again'},say:w.en,
-    vis:(pic?bigPic(w.img):'')+big(w.en),es:null,esWrong:clean(w.es),fbEs:w.es});
-  if(pics.length>=3){if(SR&&Math.random()<0.35){const w=pick(pics);return speak(w,true)}return hearpic(pics)}
-  if(SR)return speak(pick(ws),false);
+  /* repeat after me: the app says "Listen, then say it!", plays the Spanish word, and the kid says it back */
+  const speak=(w,pic)=>({kind:'speak',repeat:true,w,q:'Listen, then say it!',a:'__ok',opts:['__ok','__no'],oh:{__ok:'✅',__no:'❌'},lab:{__ok:'said it',__no:'try again'},say:'Listen, then say it!',
+    vis:(pic?bigPic(w.img):'')+'<div class="listen">🔊</div>',es:clean(w.es),esWrong:clean(w.es),fbEs:w.es});
+  if(SR){if(pics.length>=3&&Math.random()<0.3)return hearpic(pics);const w=pick(ws);return speak(w,picOK(topic,w))}
+  if(pics.length>=3)return hearpic(pics);
   /* no mic on this device and no clear pictures: use any words whose pictures differ */
   const seen=new Set(),uniq=ws.filter(x=>x.img&&!seen.has(x.img)&&seen.add(x.img));
   return hearpic(uniq.length>=3?uniq:ws.filter(x=>x.img));
