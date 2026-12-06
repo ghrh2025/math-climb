@@ -76,6 +76,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--pc);outline-off
 .brand{margin-bottom:22px}
 .brand h1{font-size:clamp(2.6rem,9vw,3.6rem);font-weight:800;letter-spacing:-.5px}
 .brand h1 span{color:var(--pc)}
+.brand h1{display:flex;align-items:center;gap:14px}.brandicon{width:1.25em;height:1.25em;border-radius:22%;box-shadow:0 3px 0 var(--line);flex:none}
 .brand p{color:var(--muted);margin:4px 0 0;font-size:1.1rem}
 .players{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:14px}
 .pcard{position:relative;text-align:left;background:var(--card);border:2px solid var(--line);border-radius:22px;padding:16px;display:flex;gap:14px;align-items:center;box-shadow:0 5px 0 var(--line);min-width:0}
@@ -380,7 +381,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--pc);outline-off
   <!-- HOME -->
   <section id="home">
     <header class="brand">
-      <h1>Climb <span>Club</span></h1>
+      <h1><img src="icon.svg" alt="" class="brandicon">Brain <span>Climb</span></h1>
       <p>Who is playing?</p>
     </header>
     <p class="empty" id="emptyNote" hidden>Add each kid once. Progress saves on this device.</p>
@@ -519,7 +520,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--pc);outline-off
       <div class="row"><button class="btn" id="recStart">Start reading</button><button class="btn ghost" id="recMissing" hidden>Record missing lines</button></div>
       <div class="ghsave">
         <b>Use on every device</b>
-        <p class="hint" style="margin:0">Saves your recordings to the Math Climb GitHub repo, like Habla. Every iPad, phone and computer picks them up.</p>
+        <p class="hint" style="margin:0">Saves your recordings to the Brain Climb GitHub repo, like Habla. Every iPad, phone and computer picks them up.</p>
         <div id="ghTokWrap" class="vrow"><input type="password" id="ghTok" placeholder="GitHub token (one time)" autocomplete="off"></div>
         <p class="hint" id="ghTokNote" hidden style="margin:0">GitHub token saved on this device. <button class="link" id="ghTokChange" type="button" style="padding:0">Change</button></p>
         <div class="vrow"><button class="btn" id="ghSave" type="button">Save to GitHub</button></div>
