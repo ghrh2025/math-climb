@@ -17,44 +17,79 @@ function picOK(topic,w){
   if(TEXT_ONLY.has(topic)||NOPIC.has(w.en)||!w.img)return false;
   return D[topic].words.filter(x=>x.img===w.img).length===1;
 }
+/* ---------- teach first, then quiz ----------
+   Each word is shown (picture, Spanish, English, audio) before it is ever asked. A topic opens with 3 new words;
+   a new word is added only when fewer than 3 are still being learned. A miss sends that word back to a teach card. */
+const mem=()=>H.mem?H.mem():null;
+const wkey=(topic,w)=>topic+':'+w.en;
+function wst(topic,w,make){const m=mem();if(!m)return null;const k=wkey(topic,w);return m[k]||(make?(m[k]={t:0,s:0}):{t:0,s:0})}
+function plan(topic){
+  const ws=D[topic].words;if(!mem())return{pool:ws,learning:ws};
+  const re=ws.find(w=>wst(topic,w).re);if(re)return{teach:re};
+  const taught=ws.filter(w=>wst(topic,w).t>0),learning=taught.filter(w=>wst(topic,w).s<2);
+  if(learning.length<3&&taught.length<ws.length)return{teach:ws.find(w=>!wst(topic,w).t)};
+  return{pool:taught,learning};
+}
+function teachQ(topic,w){
+  const again=!!wst(topic,w).re;
+  return{kind:'teach',wk:{topic,en:w.en},w,again,q:again?"Let's look again":'New word!',a:'__ok',opts:['__ok'],es:clean(w.es),en:w.en,
+    vis:(w.img&&picOK(topic,w)?bigPic(w.img):'')+big(w.es)+sub('means'),
+    vis2:`<div class="wordbig" style="font-size:clamp(1.6rem,7vw,2.4rem)">${w.en}</div>`}
+}
+/* every quiz on a word carries wk so the app can tell us right or wrong, and a miss shows the pair, not just the answer */
+const tag=(q,topic,w)=>Object.assign(q,{wk:{topic,en:w.en},fbHtml:`${w.img&&picOK(topic,w)?em(w.img)+' ':''}<b>${w.es}</b> means <b>${w.en.toLowerCase()}</b>`});
 function vocabQ(topic){
-  const T=D[topic],ws=T.words;let w=pick(ws);
-  const pics=ws.filter(x=>picOK(topic,x));
-  if(PRE())return preQ(topic,ws,pics);
+  const P0=plan(topic);if(P0.teach)return teachQ(topic,P0.teach);
+  const T=D[topic],all=T.words,ws=P0.pool;
+  const w=P0.learning.length&&Math.random()<.7?pick(P0.learning):pick(ws);
+  const allPics=all.filter(x=>picOK(topic,x)),tPics=ws.filter(x=>picOK(topic,x));
+  if(PRE())return tag(preQ(topic,w,ws,tPics.length>=3?tPics:allPics),topic,w);
+  const pics=tPics.length>=3?tPics:allPics;
   const canPic=picOK(topic,w)&&pics.length>=3;
-  const opts=(key,n=4)=>{const o=[w[key]];for(const x of shuffle(ws.slice())){if(o.length>=n)break;if(x!==w&&!o.includes(x[key]))o.push(x[key])}return shuffle(o)};
+  const dpool=ws.length>=4?ws:all;
+  const opts=(key,n=4)=>{const o=[w[key]];for(const x of shuffle(dpool.slice())){if(o.length>=n)break;if(x!==w&&!o.includes(x[key]))o.push(x[key])}for(const x of shuffle(all.slice())){if(o.length>=n)break;if(!o.includes(x[key]))o.push(x[key])}return shuffle(o)};
+  const fresh=(wst(topic,w)||{s:9}).s<1;
   const types=[];
   const add=(t,n)=>{for(let i=0;i<n;i++)types.push(t)};
   if(canPic){add('hearpic',3);add('seepic',2)}
   add('es2en',2);add('en2es',2);add('hear2en',2);
-  if(SR)add('speak',canPic?3:3);
-  const t=pick(types);
+  if(SR)add('speak',3);
+  const t=pick(types);let q;
   if(t==='hearpic'){const o=[w];for(const x of shuffle(pics.slice())){if(o.length>=3)break;if(x!==w)o.push(x)}
     const oh={},lab={};o.forEach(x=>{oh[x.es]=em(x.img);lab[x.es]=x.en});
-    return{q:'Listen. Tap the picture.',a:w.es,opts:shuffle(o.map(x=>x.es)),oh,lab,es:clean(w.es),say:'',vis:'<div class="listen">🔊</div>'}}
-  if(t==='seepic'){return{q:`How do you say ${w.en} in Spanish?`,a:w.es,opts:opts('es'),say:w.en,vis:bigPic(w.img),esAfter:clean(w.es)}}
-  if(t==='es2en'){return{q:'What does it mean?',a:w.en,opts:opts('en'),es:clean(w.es),say:'',vis:big(w.es)}}
-  if(t==='hear2en'){return{q:'Listen. What does it mean?',a:w.en,opts:opts('en'),es:clean(w.es),say:'',vis:'<div class="listen">🔊</div>'}}
-  if(t==='en2es'){return{q:`How do you say "${w.en}" in Spanish?`,a:w.es,opts:opts('es'),say:w.en,vis:canPic?bigPic(w.img):'',esAfter:clean(w.es)}}
-  /* speak */
-  return{kind:'speak',w,q:'Say it in Spanish!',a:'__ok',opts:['__ok','__no'],oh:{__ok:'✅',__no:'❌'},lab:{__ok:'said it',__no:'try again'},say:w.en,
-    vis:(canPic?bigPic(w.img):'')+big(w.en)+sub('Sounds like: '+w.hint),es:null,esWrong:clean(w.es),fbEs:w.es}
+    q={q:'Listen. Tap the picture.',a:w.es,opts:shuffle(o.map(x=>x.es)),oh,lab,es:clean(w.es),say:'',vis:'<div class="listen">🔊</div>'}}
+  else if(t==='seepic')q={q:`How do you say ${w.en} in Spanish?`,a:w.es,opts:opts('es'),say:w.en,vis:bigPic(w.img),esAfter:clean(w.es)};
+  else if(t==='es2en')q={q:'What does it mean?',a:w.en,opts:opts('en'),es:clean(w.es),say:'',vis:big(w.es)};
+  else if(t==='hear2en')q={q:'Listen. What does it mean?',a:w.en,opts:opts('en'),es:clean(w.es),say:'',vis:'<div class="listen">🔊</div>'};
+  else if(t==='en2es')q={q:`How do you say "${w.en}" in Spanish?`,a:w.es,opts:opts('es'),say:w.en,vis:canPic?bigPic(w.img):'',esAfter:clean(w.es)};
+  /* speak: a word just taught is "listen, then say it"; once she has it right once, she says it from the English */
+  else if(fresh)q=repeatQ(w,canPic);
+  else q={kind:'speak',w,q:'Say it in Spanish!',a:'__ok',opts:['__ok','__no'],oh:{__ok:'✅',__no:'❌'},lab:{__ok:'said it',__no:'try again'},say:w.en,
+    vis:(canPic?bigPic(w.img):'')+big(w.en)+sub('Sounds like: '+w.hint),es:null,esWrong:clean(w.es),fbEs:w.es};
+  return tag(q,topic,w);
 }
+const repeatQ=(w,pic)=>({kind:'speak',repeat:true,w,q:'Listen, then say it!',a:'__ok',opts:['__ok','__no'],oh:{__ok:'✅',__no:'❌'},lab:{__ok:'said it',__no:'try again'},say:'Listen, then say it!',
+    vis:(pic?bigPic(w.img):'')+'<div class="listen">🔊</div>',es:clean(w.es),esWrong:clean(w.es),fbEs:w.es});
 
 /* Kids who can't read yet: hear the Spanish and tap a picture, or say the word (the app reads the prompt aloud). No text answers. */
-function preQ(topic,ws,pics){
-  const hearpic=(pool)=>{const w=pick(pool),o=[w];for(const x of shuffle(pool.slice())){if(o.length>=3)break;if(x!==w&&x.img!==w.img)o.push(x)}
+function preQ(topic,w,ws,pics){
+  const hearpic=(t,pool)=>{const o=[t];for(const x of shuffle(pool.slice())){if(o.length>=3)break;if(x!==t&&x.img!==t.img)o.push(x)}
     const oh={},lab={};o.forEach(x=>{oh[x.es]=em(x.img);lab[x.es]=x.en});
-    return{q:'Listen. Tap the picture.',a:w.es,opts:shuffle(o.map(x=>x.es)),oh,lab,es:clean(w.es),say:'',vis:'<div class="listen">🔊</div>'}};
-  /* repeat after me: the app says "Listen, then say it!", plays the Spanish word, and the kid says it back */
-  const speak=(w,pic)=>({kind:'speak',repeat:true,w,q:'Listen, then say it!',a:'__ok',opts:['__ok','__no'],oh:{__ok:'✅',__no:'❌'},lab:{__ok:'said it',__no:'try again'},say:'Listen, then say it!',
-    vis:(pic?bigPic(w.img):'')+'<div class="listen">🔊</div>',es:clean(w.es),esWrong:clean(w.es),fbEs:w.es});
-  if(SR){if(pics.length>=3&&Math.random()<0.3)return hearpic(pics);const w=pick(ws);return speak(w,picOK(topic,w))}
-  if(pics.length>=3)return hearpic(pics);
-  /* no mic on this device and no clear pictures: use any words whose pictures differ */
-  const seen=new Set(),uniq=ws.filter(x=>x.img&&!seen.has(x.img)&&seen.add(x.img));
-  return hearpic(uniq.length>=3?uniq:ws.filter(x=>x.img));
+    return{q:'Listen. Tap the picture.',a:t.es,opts:shuffle(o.map(x=>x.es)),oh,lab,es:clean(t.es),say:'',vis:'<div class="listen">🔊</div>'}};
+  const wPic=picOK(topic,w);
+  if(SR){if(wPic&&pics.length>=3&&Math.random()<0.3)return hearpic(w,pics);return repeatQ(w,wPic)}
+  if(wPic&&pics.length>=3)return hearpic(w,pics);
+  /* no mic on this device and no clear picture: use any words whose pictures differ */
+  const seen=new Set(),uniq=D[topic].words.filter(x=>x.img&&!seen.has(x.img)&&seen.add(x.img));
+  return hearpic(w.img?w:pick(uniq),uniq.length>=3?uniq:D[topic].words.filter(x=>x.img));
 }
+/* the app reports each answer on a word; teach cards report as taught */
+function mark(q,ok){if(!q||!q.wk||!mem())return;const T=D[q.wk.topic];if(!T)return;const w=T.words.find(x=>x.en===q.wk.en);if(!w)return;const s=wst(q.wk.topic,w,true);
+  if(q.kind==='teach'){s.t++;s.re=false;return}
+  if(ok)s.s=(s.s||0)+1;else{s.s=0;s.re=true}}
+/* a vocabulary unit can only be finished once every word in it has been taught and answered right */
+function canMaster(id){if(!mem()||!/^s_/.test(id))return true;const topic=id.slice(2);const T=D[topic];if(!T)return true;
+  return T.words.every(w=>{const s=wst(topic,w);return s.t>0&&s.s>=1})}
 
 /* ---------- numbers ---------- */
 const N=['cero','uno','dos','tres','cuatro','cinco','seis','siete','ocho','nueve','diez','once','doce','trece','catorce','quince','dieciséis','diecisiete','dieciocho','diecinueve','veinte'];
@@ -172,6 +207,6 @@ const MODULES=[
  {id:'sg',n:'Go & Do',gl:'🏃',gr:'1–3',ids:['s_transport','s_verbs','s_conj1','s_conj2']},
  {id:'sh',n:'Grammar',gl:'el la',gr:'2',ids:['s_articles','s_qwords']},
  {id:'si',n:'Sentences',gl:'💬',gr:'2–3',ids:['s_phrases','s_translate','s_build']}];
-return{SK,MODULES,D,matchSpeech:null};
+return{SK,MODULES,D,matchSpeech:null,mark,canMaster};
 };
 if(typeof module!=='undefined')module.exports=window.makeSpanish;

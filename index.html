@@ -970,7 +970,7 @@ DB.players.forEach(p=>{if(p.v6)return;p.sk=p.sk||{};
   NEW_DEC6.forEach(id=>{const i=IDX[id];if(i==null||p.sk[id])return;const g=GR[SK[i].g],lim=i<NM?mg:wg;if(g<lim)st(p,id).m=true});p.v6=1});
 const SRECOG=window.SpeechRecognition||window.webkitSpeechRecognition;
 /* Pre-readers (Words level 'Just starting' or not set): Spanish questions must be answerable by listening, pictures or speaking. */
-const ES=window.makeSpanish({pick,shuffle,r,SR:!!SRECOG,pre:()=>!!(P&&(!P.wstart||P.wstart==='K'))});
+const ES=window.makeSpanish({pick,shuffle,r,SR:!!SRECOG,pre:()=>!!(P&&(!P.wstart||P.wstart==='K')),mem:()=>P?(P.esw||(P.esw={})):null});
 ES.SK.forEach(x=>SK.push(x));SK.forEach((x,i)=>IDX[x.id]=i);
 const ALLS=SK.map((x,i)=>i).filter(i=>i>=NW);
 const MODS=ES.MODULES;MODS.forEach(M=>M.pool=M.ids.map(id=>IDX[id]).sort((a,b)=>a-b));
@@ -1088,7 +1088,7 @@ function record(p,i,ok,ms,pool=ALL){
   s.t=Math.round(((s.t||ms)*0.8)+ms*0.2); /* quiet speed tracking, never shown as a clock */
   if(ok)p.stars=(p.stars||0)+1;
   let ev=null;
-  if(!s.m&&s.h.length>=10&&sum(s.h)>=9){s.m=true;const nx=frontier(p,pool);ev={up:SK[i].n,next:nx>=0?SK[nx].n:null}}
+  if(!s.m&&s.h.length>=10&&sum(s.h)>=9&&(i<NW||ES.canMaster(SK[i].id))){s.m=true;const nx=frontier(p,pool);ev={up:SK[i].n,next:nx>=0?SK[nx].n:null}}
   else if(s.m){const l=s.h.slice(-5);if(l.length>=5&&sum(l)<=2){s.m=false;s.h=s.h.slice(-5)}}
   save();return ev;
 }
@@ -1525,16 +1525,29 @@ function renderAnswers(box,q,onPick){
 }
 function next(){
   clearTimers();if(R.i>=ROUND)return endRound();
-  const si=R.path?chooseSkill(P,R.pools[R.i%R.pools.length]):chooseSkill(P,R.pool);const q=SK[si].f();R.cur={si,q,t0:performance.now(),done:false};
+  const si=R.stick!=null?R.stick:R.path?chooseSkill(P,R.pools[R.i%R.pools.length]):chooseSkill(P,R.pool);R.stick=null;const q=SK[si].f();R.cur={si,q,t0:performance.now(),done:false};
   drawProg();
   $('#skName').textContent=SK[si].n;const qt=$('#qText');qt.textContent=q.q;qt.className='q'+(q.q.length>24?' story':q.q.length>14?' long':'');
   $('#qVis').innerHTML=q.vis||'';$('#fb').innerHTML='';
   const bigSpk=$('#qVis .cic.big');if(bigSpk){bigSpk.setAttribute('role','button');bigSpk.setAttribute('aria-label','Hear it again');bigSpk.style.cursor='pointer';bigSpk.onclick=()=>speak(q.say||q.q)}
   const an=$('#answers');an.classList.remove('nudge');stopRec();
+  if(q.kind==='teach'){buddySay('');return teachCard(an,q,si)}
   if(q.kind==='speak')buildSpeak(an,q);else if(q.kind==='build')buildTiles(an,q);else renderAnswers(an,q,answer);
   buddySay('');
   if(!P.coached)return coach();
   ask();
+}
+/* Teach card: shows and says a word before it is ever asked. Does not use up a question in the round or count toward stars. */
+function teachCard(an,q,si){
+  $('#qVis').innerHTML=q.vis+q.vis2;
+  an.classList.remove('longans');an.style.gridTemplateColumns='1fr';
+  an.innerHTML=`<div class="toolrow" style="margin:0;justify-content:center"><button class="btn ghost" id="tHear">🔊 Hear it</button><button class="btn big pulse" id="tGot">Got it!</button></div>`;
+  const pre=!P.wstart||P.wstart==='K';
+  const sayIt=()=>playES(q.es,()=>{if(P.read||pre)setTimeout(()=>speak(`means ${q.en}`),200)});
+  $('#tHear').onclick=sayIt;
+  const intro=()=>{if(P.read||pre)speak(q.again?"Let's look again.":'New word!','cheer',()=>setTimeout(sayIt,150));else sayIt()};
+  intro();
+  $('#tGot').onclick=()=>{stopES();ES.mark(q,true);save();R.stick=si;next()};
 }
 function ask(){
   if(R.cur.q.repeat){const q=R.cur.q;let once=false;const word=()=>{if(once||!R.cur||R.cur.q!==q)return;once=true;playES(q.es)};speak(q.q,'q',word);setTimeout(word,2200)}else if(R.cur.q.es)playES(R.cur.q.es);else if(P.read)speak(R.cur.q.say||R.cur.q.q);
@@ -1552,7 +1565,7 @@ function answer(btn,o){
   const ok=o===c.q.a;const ms=performance.now()-c.t0;
   document.querySelectorAll('#answers button').forEach(b=>{b.disabled=true});document.querySelectorAll('#answers .ans').forEach(b=>{if(b.dataset.v===c.q.a&&ok)b.classList.add('right')});
   const wasDone=frontier(P,R.pool)<0;
-  const ev=record(P,c.si,ok,ms,R.path?poolOf(c.si):R.pool);if(ev)R.ups.push(ev.up);R.res.push(ok);R.hist.push({q:c.q,si:c.si,pick:o,ok});R.i++;drawProg();
+  if(c.q.wk)ES.mark(c.q,ok);const ev=record(P,c.si,ok,ms,R.path?poolOf(c.si):R.pool);if(ev)R.ups.push(ev.up);R.res.push(ok);R.hist.push({q:c.q,si:c.si,pick:o,ok});R.i++;drawProg();
   const finished=!wasDone&&frontier(P,R.pool)<0;if(finished)R.finished=true;
   const spoken=(c.q.lab&&c.q.lab[c.q.a])||c.q.a;
   R.after=()=>finished?finishGame(next):ev?celebrate(ev,next):next();
@@ -1564,7 +1577,7 @@ function answer(btn,o){
     if(P.read&&!isES(c.q))speak(milestone?`${R.streak} in a row!`:w,'cheer');if(esAfterText(c.q))setTimeout(()=>playES(esAfterText(c.q)),450);R.tNext=setTimeout(R.after,(milestone?1700:1300)+(esAfterText(c.q)?700:0))}
   else{R.streak=0;sfx('no');btn.classList.add('wrong');document.querySelectorAll('#answers .ans').forEach(b=>{if(b.dataset.v===c.q.a)b.classList.add('right')});
     buddySay(pick(['Almost!','Good try!','You can do it!','Let\'s look!']),'droop');
-    $('#fb').innerHTML=`<p>${c.q.fbEs?'It\'s '+esc(c.q.fbEs)+'.':c.q.oh?'It\'s the green one.':'It\'s '+esc(c.q.a)+'.'}</p><button class="btn" id="nextBtn">Next</button>`;
+    $('#fb').innerHTML=`<p>${c.q.fbHtml?c.q.fbHtml:c.q.fbEs?'It\'s '+esc(c.q.fbEs)+'.':c.q.oh?'It\'s the green one.':'It\'s '+esc(c.q.a)+'.'}</p><button class="btn" id="nextBtn">Next</button>`;
     const go2=()=>{clearTimers();R.after()};$('#nextBtn').onclick=go2;
     /* move on by itself so a 5-year-old is never stuck; Next skips the wait */
     R.tNext=setTimeout(go2,4800);if(isES(c.q))setTimeout(()=>playES(c.q.esWrong||c.q.esAfter||c.q.es||clean(c.q.a)),400);else if(P.read)speak(`Good try. It's ${spoken}.`,'calm');}
@@ -1659,7 +1672,7 @@ function askWordsLevel(cb){
   const L=[['K','Just starting','Letters and sounds'],['1','Reading short words','Like cat and sun'],['2','Reading simple books','Short stories'],['3','Reading chapter books','Longer stories']];
   $('#overBox').innerHTML=`<h2>Where is ${esc(P.name)} with reading?</h2><div class="lvls">${L.map(l=>`<button class="btn" data-g="${l[0]}">${l[1]}<small>${l[2]}</small></button>`).join('')}</div><p class="hint">Pick the closest. The game adjusts by itself.</p>`;
   $('#over').hidden=false;
-  document.querySelectorAll('.lvls .btn').forEach(b=>b.onclick=()=>{const g=b.dataset.g;P.wstart=g;SK.forEach((x,i)=>{if(i>=NM&&GR[x.g]<GR[g])st(P,x.id).m=true});save();$('#over').hidden=true;cb()});
+  document.querySelectorAll('.lvls .btn').forEach(b=>b.onclick=()=>{const g=b.dataset.g;P.wstart=g;SK.forEach((x,i)=>{if(i>=NM&&i<NW&&GR[x.g]<GR[g])st(P,x.id).m=true});save();$('#over').hidden=true;cb()});
 }
 const ensureWords=cb=>P.wstart?cb():askWordsLevel(cb);
 function renderWorld(){
