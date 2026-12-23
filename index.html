@@ -1523,9 +1523,22 @@ function renderAnswers(box,q,onPick){
   box.innerHTML='';const lg=q.opts.some(o=>String(o).length>12);box.classList.toggle('longans',lg);box.style.gridTemplateColumns=lg?'':(q.opts.length===3?'1fr 1fr 1fr':'1fr 1fr');
   q.opts.forEach(o=>{const b=document.createElement('button');b.className='ans';b.dataset.v=o;if(q.oh&&q.oh[o])b.innerHTML=q.oh[o];else b.textContent=o;b.setAttribute('aria-label',(q.lab&&q.lab[o])||o);if(onPick)b.onclick=()=>onPick(b,o);else b.disabled=true;box.appendChild(b)});
 }
+/* Daily Path never asks the same question twice. Same = same prompt, picture, sound and answer; which wrong answers show doesn't matter.
+   It also prefers a new prompt (not "rhymes with cat" again with another answer) and a new Spanish word when the skill has one.
+   If the skill has nothing new left, use another skill at the kid's level, then the next ones up. Teach cards pass through. */
+const promptKey=q=>[q.q,q.vis||'',q.es||'',q.say||''].join('|').toLowerCase();
+function freshQ(si,pool){
+  const old=R.hist.map(h=>h.q),asked=new Set(old.map(q=>promptKey(q)+'|'+q.a)),prompts=new Set(old.map(promptKey)),words=new Set(old.filter(q=>q.wk).map(q=>q.wk.topic+':'+q.wk.en));
+  const from=(i,tries)=>{let ok=null;for(let k=0;k<tries;k++){const q=SK[i].f();if(q.kind==='teach')return q;
+    if(asked.has(promptKey(q)+'|'+q.a))continue;
+    if(!prompts.has(promptKey(q))&&!(q.wk&&words.has(q.wk.topic+':'+q.wk.en)))return q;ok=ok||q}return ok};
+  const fi=frontier(P,pool),level=shuffle(pool.filter(i=>i===fi||st(P,SK[i].id).m)),up=pool.filter(i=>!level.includes(i));
+  for(const i of [si,...level.filter(i=>i!==si),...up.filter(i=>i!==si)]){const q=from(i,40);if(q)return{si:i,q}}
+  return{si,q:SK[si].f()};
+}
 function next(){
   clearTimers();if(R.i>=ROUND)return endRound();
-  const si=R.stick!=null?R.stick:R.path?chooseSkill(P,R.pools[R.i%R.pools.length]):chooseSkill(P,R.pool);R.stick=null;const q=SK[si].f();R.cur={si,q,t0:performance.now(),done:false};
+  const pool=R.path?R.pools[R.i%R.pools.length]:R.pool;let si=R.stick!=null?R.stick:chooseSkill(P,pool);R.stick=null;let q;if(R.path)({si,q}=freshQ(si,pool));else q=SK[si].f();R.cur={si,q,t0:performance.now(),done:false};
   drawProg();
   $('#skName').textContent=SK[si].n;const qt=$('#qText');qt.textContent=q.q;qt.className='q'+(q.q.length>24?' story':q.q.length>14?' long':'');
   $('#qVis').innerHTML=q.vis||'';$('#fb').innerHTML='';
