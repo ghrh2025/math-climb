@@ -372,6 +372,20 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--pc);outline-off
 .tile.on{background:var(--goodbg);border-color:var(--good);box-shadow:0 4px 0 var(--good)}
 .tile:disabled{opacity:.6}
 .bph{color:var(--muted);font-weight:600}
+/* ---- Places ---- */
+.vis:has(.gmap),#qVis:has(.gmap){display:block;width:100%;max-width:none;overflow:visible}
+.vis .gmap,.gmap{display:block;box-sizing:border-box;width:100%;height:auto;max-width:640px;max-height:44vh;margin:4px auto;background:color-mix(in srgb,#5AA9E6 22%,var(--card));border:2px solid var(--line);border-radius:18px;touch-action:manipulation}
+.gmap path,.gmap circle{fill:color-mix(in srgb,var(--muted) 26%,var(--card));stroke:var(--card);stroke-width:1.2;vector-effect:non-scaling-stroke;stroke-linejoin:round}
+.gmap .hi{fill:var(--pc)}
+.gmap .ring.hi{fill:color-mix(in srgb,var(--pc) 35%,transparent);stroke:var(--pc);stroke-width:3.5}
+.gmap .tp{fill:color-mix(in srgb,var(--pc) 45%,var(--card));stroke:var(--pc);stroke-width:2;cursor:pointer}
+.gmap .gright{fill:var(--good)!important;stroke:var(--good)}.gmap .wrong{fill:var(--bad)!important;stroke:var(--bad)}
+.gmap .popok,.gmap .wrong{animation:none!important;transform:none!important}
+.vis .tapmap,.tapmap{max-height:54vh}
+.gname{font-family:var(--display);font-weight:800;font-size:clamp(1.8rem,7vw,2.8rem);line-height:1.15;text-align:center;margin:6px 0 0}
+.gflag{font-family:system-ui,"Apple Color Emoji","Segoe UI Emoji",sans-serif}
+.gnote{font-weight:600;font-size:.95rem}
+.ans.heard1{border-color:var(--pc);background:var(--pcsoft)}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 
@@ -461,6 +475,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--pc);outline-off
       <button class="worldbtn" id="wMath"><span class="wi">🔢</span><h3>Math</h3><small id="wMathSub"></small></button>
       <button class="worldbtn" id="wWords"><span class="wi">📖</span><h3>Words</h3><small id="wWordsSub"></small></button>
       <button class="worldbtn" id="wEs"><span class="wi">🌎</span><h3>Español</h3><small id="wEsSub"></small></button>
+      <button class="worldbtn" id="wGeo"><span class="wi">🗺️</span><h3>Places</h3><small id="wGeoSub"></small></button>
     </div>
   </section>
 
@@ -560,6 +575,8 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--pc);outline-off
 
 <script src="words.js"></script>
 <script src="spanish.js"></script>
+<script src="geo-data.js"></script>
+<script src="geo.js"></script>
 <script>
 (function(){
 const $=s=>document.querySelector(s);
@@ -976,9 +993,17 @@ const ES=window.makeSpanish({pick,shuffle,r,SR:!!SRECOG,pre:()=>!!(P&&(!P.wstart
 ES.SK.forEach(x=>SK.push(x));SK.forEach((x,i)=>IDX[x.id]=i);
 const ALLS=SK.map((x,i)=>i).filter(i=>i>=NW);
 const MODS=ES.MODULES;MODS.forEach(M=>M.pool=M.ids.map(id=>IDX[id]).sort((a,b)=>a-b));
-const poolOf=si=>si<NM?ALLM:si<NW?ALLW:ALLS;
-function setWorld(w){P.world=w;ALL=w==='words'?ALLW:w==='es'?ALLS:ALLM;MODULES=w==='words'?MODW:w==='es'?MODS:MODM}
-const isES=q=>!!(q.es||q.esAfter||q.esWrong||q.kind);
+/* ---------- Places world: states, countries and their capitals ---------- */
+const NG=SK.length;
+const isPre=()=>!!(P&&(!P.wstart||P.wstart==='K')); /* same rule as Español: must work without reading */
+const GEO=window.makeGeo({pick,shuffle,pre:isPre,mem:()=>P?(P.geo||(P.geo={})):{},today:()=>dnum(dkey())});
+GEO.SK.forEach(x=>SK.push(x));SK.forEach((x,i)=>IDX[x.id]=i);
+const ALLG=SK.map((x,i)=>i).filter(i=>i>=NG);
+const MODG=GEO.MODULES;MODG.forEach(M=>M.pool=M.ids.map(id=>IDX[id]).sort((a,b)=>a-b));
+const inGeo=()=>ALL===ALLG;
+const poolOf=si=>si<NM?ALLM:si<NW?ALLW:si<NG?ALLS:ALLG;
+function setWorld(w){P.world=w;ALL=w==='words'?ALLW:w==='es'?ALLS:w==='geo'?ALLG:ALLM;MODULES=w==='words'?MODW:w==='es'?MODS:w==='geo'?MODG:MODM}
+const isES=q=>!q.geo&&!!(q.es||q.esAfter||q.esWrong||q.kind);
 const esAfterText=q=>q.esAfter||q.es||null;
 /* Spanish audio: your recording first, then Google voice, then the device voice (same chain Habla used) */
 let ESREC=null,ESLOAD=null,esAudio=null;
@@ -1067,7 +1092,7 @@ function askEsLevel(cb){
   const L=[['off','Not yet','Skip Español for now'],['K','Just starting','Colors, numbers, animals'],['1','Knows the basics','Food, clothes, the house'],['2','Knows a lot of words','Verbs, el and la'],['3','Ready for sentences','Building and verb forms']];
   $('#overBox').innerHTML=`<h2>Where is ${esc(P.name)} with Spanish?</h2><div class="lvls">${L.map(l=>`<button class="btn" data-g="${l[0]}">${l[1]}<small>${l[2]}</small></button>`).join('')}</div><p class="hint">Pick the closest. The game adjusts by itself. You can change it later.</p>`;
   $('#over').hidden=false;
-  document.querySelectorAll('.lvls .btn').forEach(b=>b.onclick=()=>{const g=b.dataset.g;P.sstart=g;if(g!=='off')SK.forEach((x,i)=>{if(i>=NW&&GR[x.g]<GR[g])st(P,x.id).m=true});save();$('#over').hidden=true;cb()});
+  document.querySelectorAll('.lvls .btn').forEach(b=>b.onclick=()=>{const g=b.dataset.g;P.sstart=g;if(g!=='off')SK.forEach((x,i)=>{if(i>=NW&&i<NG&&GR[x.g]<GR[g])st(P,x.id).m=true});save();$('#over').hidden=true;cb()});
 }
 const esOn=()=>P.sstart&&P.sstart!=='off';
 
@@ -1078,7 +1103,8 @@ const esOn=()=>P.sstart&&P.sstart!=='off';
    A mastered skill that slips (3+ wrong of last 5 reviews) quietly un-masters and becomes the frontier again. */
 function chooseSkill(p,pool=ALL){
   const fi=frontier(p,pool);const done=pool.filter(i=>st(p,SK[i].id).m);
-  if(fi<0)return pick(done);
+  if(fi<0){const id=pool[0]>=NG&&GEO.mostDue(done.map(i=>SK[i].id));return id?IDX[id]:pick(done)}
+  if(fi>=NG&&done.length&&Math.random()<.4){const id=GEO.mostDue(done.filter(i=>i>=NG).map(i=>SK[i].id));if(id)return IDX[id]} /* places due for review come first */
   const pos=pool.indexOf(fi);
   const h=st(p,SK[fi].id).h.slice(-6);const struggling=h.length>=6&&sum(h)/6<0.6;const x=Math.random();
   if(struggling&&pos>0&&x<0.45)return pool[pos-1];
@@ -1090,7 +1116,7 @@ function record(p,i,ok,ms,pool=ALL){
   s.t=Math.round(((s.t||ms)*0.8)+ms*0.2); /* quiet speed tracking, never shown as a clock */
   if(ok)p.stars=(p.stars||0)+1;
   let ev=null;
-  if(!s.m&&s.h.length>=10&&sum(s.h)>=9&&(i<NW||ES.canMaster(SK[i].id))){s.m=true;const nx=frontier(p,pool);ev={up:SK[i].n,next:nx>=0?SK[nx].n:null}}
+  if(!s.m&&s.h.length>=10&&sum(s.h)>=9&&(i<NW||(i<NG?ES:GEO).canMaster(SK[i].id))){s.m=true;const nx=frontier(p,pool);ev={up:SK[i].n,next:nx>=0?SK[nx].n:null}}
   else if(s.m){const l=s.h.slice(-5);if(l.length>=5&&sum(l)<=2){s.m=false;s.h=s.h.slice(-5)}}
   save();return ev;
 }
@@ -1361,17 +1387,17 @@ function renderMap(quiet){
   GRADES.slice().reverse().forEach(([g,l])=>{
     const sk=SK.map((s,i)=>[s,i]).filter(([s,i])=>ALL.includes(i)&&s.g===g);if(!sk.length)return;
     const row=document.createElement('div');row.className='band';
-    row.innerHTML=`<div class="g">${g==='K'?'K':l}<small>${g==='K'?'start':'grade'}</small></div><div class="chips">${sk.map(([s,i])=>`<span class="chip ${st(P,s.id).m?'done':i===fi?'cur':''}" ${i===fi?'id="curChip"':''}>${s.n}</span>`).join('')}</div>`;
+    row.innerHTML=`<div class="g"${inGeo()?' style="font-size:.95rem"':''}>${inGeo()?GEO.BANDS[g][0]:g==='K'?'K':l}<small>${inGeo()?GEO.BANDS[g][1]:g==='K'?'start':'grade'}</small></div><div class="chips">${sk.map(([s,i])=>`<span class="chip ${st(P,s.id).m?'done':i===fi?'cur':''}" ${i===fi?'id="curChip"':''}>${s.n}</span>`).join('')}</div>`;
     m.appendChild(row);
   });
   const rank=climbRank(P),kid=isKid(P),mods=$('#mods');mods.innerHTML='';
   /* Kid mode (K and 1st): one giant Play button, a few big game tiles at their level, no map. */
-  $('#kidTop').hidden=!kid;$('#hero').hidden=kid;$('#gamesH').hidden=kid;$('#mountWrap').hidden=kid;$('#allBtn').hidden=!kid;
+  $('#kidTop').hidden=!kid;$('#hero').hidden=kid;$('#gamesH').hidden=kid;$('#mountWrap').hidden=kid;$('#allBtn').hidden=!kid||inGeo();
   mods.classList.toggle('kidmods',kid);
   $('#kidHi').textContent=`Hi, ${P.name}!`;$('#kidBuddy').textContent=P.buddy||'';$('#kidBuddy').hidden=!P.buddy;
   $('#stickN').textContent=(P.stickers||[]).length;$('#stickIco').textContent=(P.stickers&&P.stickers.at(-1))||'🐾';
   $('#mAv').textContent=P.buddy||(P.name[0]||'?').toUpperCase();$('#mAv').classList.toggle('hasbud',!!P.buddy);
-  MODULES.filter(M=>!kid||(M.id!=='grid'&&GR[SK[M.pool[0]].g]<=rank)).forEach(M=>{
+  MODULES.filter(M=>!kid||inGeo()||(M.id!=='grid'&&GR[SK[M.pool[0]].g]<=rank)).forEach(M=>{
     const b=document.createElement('button');b.className='mod';
     if(M.id==='grid'){b.innerHTML=`<span class="mt"><span class="gl">${M.gl}</span><span class="gr">${M.gr}</span></span><h3>${M.n}</h3><small>Push a button, see the answer</small>`;b.onclick=()=>go('grid')}
     else{const mc=masteredCount(P,M.pool),mf=frontier(P,M.pool),done=mf<0,ready=!done&&GR[SK[mf].g]<=rank;
@@ -1405,7 +1431,7 @@ function renderMe(){
   $('#meName').textContent=P.name;if(SHOP_ON&&P.buddy&&P.wear)$('#meAv').innerHTML=`<span class="avwrap">${P.buddy}<span class="hat">${P.wear}</span></span>`;
   const s=streakNow(P),d=P.sd||{},best=Math.max(d.best||0,s.n),have=P.stickers||[];
   const chests=Math.max(P.chests||0,P.wk&&P.wk.chest?1:0);
-  const W=[['🔢','Math',ALLM,MODM],['📖','Words',ALLW,MODW]];if(esOn())W.push(['🌎','Español',ALLS,MODS]);
+  const W=[['🔢','Math',ALLM,MODM],['📖','Words',ALLW,MODW]];if(esOn())W.push(['🌎','Español',ALLS,MODS]);if(P.geoOn||masteredCount(P,ALLG))W.push(['🗺️','Places',ALLG,MODG]);
   const stat=(e,v,l)=>`<div class="mestat"><span class="e">${e}</span><b>${v}</b><small>${l}</small></div>`;
   $('#meStats').innerHTML=stat('⭐',P.stars||0,'stars')+stat('🐾',have.length,'stickers')+stat(tierOf(s.n)||'🔥',s.n,'day streak now')+stat('🏅',best,'best streak')+(d.fz?stat('🧊',d.fz,'streak freezes'):'')+(chests?stat('🎁',chests,'weekly chests'):'')
     +W.map(([e,n,pool])=>stat(e,masteredCount(P,pool),`${n} skills learned`)).join('');
@@ -1428,7 +1454,7 @@ $('#kidBuddy').onclick=()=>pickBuddy(()=>renderMap(true));
 $('#mAv').onclick=()=>pickBuddy(()=>renderMap(true));
 function climbRank(p){const fi=frontier(p);return fi>=0?GR[SK[fi].g]:9}
 let showAll=false;
-function isKid(p){return !showAll&&climbRank(p)<=1}
+function isKid(p){return !showAll&&(inGeo()?isPre():climbRank(p)<=1)}
 $('#playBtn').onclick=()=>startRound(ALL,'Climb');
 $('#kidPlay').onclick=()=>startRound(ALL,'Climb');
 $('#allBtn').onclick=()=>{showAll=true;renderMap()};
@@ -1528,7 +1554,7 @@ function renderAnswers(box,q,onPick){
 /* Daily Path never asks the same question twice. Same = same prompt, picture, sound and answer; which wrong answers show doesn't matter.
    It also prefers a new prompt (not "rhymes with cat" again with another answer) and a new Spanish word when the skill has one.
    If the skill has nothing new left, use another skill at the kid's level, then the next ones up. Teach cards pass through. */
-const promptKey=q=>[q.q,q.vis||'',q.es||'',q.say||''].join('|').toLowerCase();
+const promptKey=q=>q.pk||[q.q,q.vis||'',q.es||'',q.say||''].join('|').toLowerCase();
 function freshQ(si,pool){
   const old=R.hist.map(h=>h.q),asked=new Set(old.map(q=>promptKey(q)+'|'+q.a)),prompts=new Set(old.map(promptKey)),words=new Set(old.filter(q=>q.wk).map(q=>q.wk.topic+':'+q.wk.en));
   const from=(i,tries)=>{let ok=null;for(let k=0;k<tries;k++){const q=SK[i].f();if(q.kind==='teach')return q;
@@ -1547,11 +1573,16 @@ function next(){
   const bigSpk=$('#qVis .cic.big');if(bigSpk){bigSpk.setAttribute('role','button');bigSpk.setAttribute('aria-label','Hear it again');bigSpk.style.cursor='pointer';bigSpk.onclick=()=>speak(q.say||q.q)}
   const an=$('#answers');an.classList.remove('nudge');stopRec();
   if(q.kind==='teach'){buddySay('');return teachCard(an,q,si)}
-  if(q.kind==='speak')buildSpeak(an,q);else if(q.kind==='build')buildTiles(an,q);else renderAnswers(an,q,answer);
+  if(q.kind==='speak')buildSpeak(an,q);else if(q.kind==='build')buildTiles(an,q);else if(q.map)buildMap(an);else renderAnswers(an,q,q.hear?hearFirst:answer);if(q.hear)$('#fb').innerHTML='<div class="hintline">👆 Tap to hear it. Tap again to pick it.</div>';
   buddySay('');
   if(!P.coached)return coach();
   ask();
 }
+/* Places: tap the answer right on the map */
+function buildMap(an){an.classList.remove('longans');an.innerHTML='';document.querySelectorAll('#qVis [data-v]').forEach(b=>b.onclick=()=>answer(b,b.dataset.v))}
+/* Places for kids who can't read yet: the first tap says the answer, the second tap picks it */
+function hearFirst(b,o){if(R.cur.done)return;if(b.classList.contains('heard1'))return answer(b,o);
+  document.querySelectorAll('#answers .heard1').forEach(x=>x.classList.remove('heard1'));b.classList.add('heard1');speak(GEO.sayOf(o))}
 /* Teach card: shows and says a word before it is ever asked. Does not use up a question in the round or count toward stars. */
 function teachCard(an,q,si){
   $('#qVis').innerHTML=q.vis+q.vis2;
@@ -1559,13 +1590,15 @@ function teachCard(an,q,si){
   an.innerHTML=`<div class="toolrow" style="margin:0;justify-content:center"><button class="btn ghost" id="tHear">🔊 Hear it</button><button class="btn big pulse" id="tGot">Got it!</button></div>`;
   const pre=!P.wstart||P.wstart==='K';
   const sayIt=()=>playES(q.es,()=>{if(P.read||pre)setTimeout(()=>speak(`means ${q.en}`),200)});
+  if(q.geo){const say=()=>speak(q.sayT);$('#tHear').onclick=say;speak((q.again?"Let's look again.":q.intro)+' '+q.sayT);
+    $('#tGot').onclick=()=>{GEO.mark(q,true);save();R.stick=si;next()};return}
   $('#tHear').onclick=sayIt;
   const intro=()=>{if(P.read||pre)speak(q.again?"Let's look again.":'New word!','cheer',()=>setTimeout(sayIt,150));else sayIt()};
   intro();
   $('#tGot').onclick=()=>{stopES();ES.mark(q,true);save();R.stick=si;next()};
 }
 function ask(){
-  if(R.cur.q.repeat){const q=R.cur.q;let once=false;const word=()=>{if(once||!R.cur||R.cur.q!==q)return;once=true;playES(q.es)};speak(q.q,'q',word);setTimeout(word,2200)}else if(R.cur.q.es)playES(R.cur.q.es);else if(P.read)speak(R.cur.q.say||R.cur.q.q);
+  if(R.cur.q.repeat){const q=R.cur.q;let once=false;const word=()=>{if(once||!R.cur||R.cur.q!==q)return;once=true;playES(q.es)};speak(q.q,'q',word);setTimeout(word,2200)}else if(R.cur.q.es)playES(R.cur.q.es);else if(P.read||R.cur.q.geo&&isPre())speak(R.cur.q.say||R.cur.q.q);
   /* little ones who stall: after a while, read it again and wiggle the answers */
   if(isKid(P))R.tIdle=setTimeout(()=>{if(R.cur.done)return;$('#answers').classList.add('nudge');buddySay('Tap an answer!');if(P.read)speak((R.cur.q.say||R.cur.q.q)+' Tap an answer.')},14000);
 }
@@ -1580,7 +1613,7 @@ function answer(btn,o){
   const ok=o===c.q.a;const ms=performance.now()-c.t0;
   document.querySelectorAll('#answers button').forEach(b=>{b.disabled=true});document.querySelectorAll('#answers .ans').forEach(b=>{if(b.dataset.v===c.q.a&&ok)b.classList.add('right')});
   const wasDone=frontier(P,R.pool)<0;
-  if(c.q.wk)ES.mark(c.q,ok);const ev=record(P,c.si,ok,ms,R.path?poolOf(c.si):R.pool);if(ev)R.ups.push(ev.up);R.res.push(ok);R.hist.push({q:c.q,si:c.si,pick:o,ok});R.i++;drawProg();
+  if(c.q.wk)(c.q.geo?GEO:ES).mark(c.q,ok);if(c.q.map)document.querySelectorAll('#qVis [data-v]').forEach(b=>{b.onclick=null;if(b.dataset.v===c.q.a)b.classList.add('gright')});const ev=record(P,c.si,ok,ms,R.path?poolOf(c.si):R.pool);if(ev)R.ups.push(ev.up);R.res.push(ok);R.hist.push({q:c.q,si:c.si,pick:o,ok});R.i++;drawProg();
   const finished=!wasDone&&frontier(P,R.pool)<0;if(finished)R.finished=true;
   const spoken=(c.q.lab&&c.q.lab[c.q.a])||c.q.a;
   R.after=()=>finished?finishGame(next):ev?celebrate(ev,next):next();
@@ -1592,10 +1625,10 @@ function answer(btn,o){
     if(P.read&&!isES(c.q))speak(milestone?`${R.streak} in a row!`:w,'cheer');if(esAfterText(c.q))setTimeout(()=>playES(esAfterText(c.q)),450);R.tNext=setTimeout(R.after,(milestone?1700:1300)+(esAfterText(c.q)?700:0))}
   else{R.streak=0;sfx('no');btn.classList.add('wrong');document.querySelectorAll('#answers .ans').forEach(b=>{if(b.dataset.v===c.q.a)b.classList.add('right')});
     buddySay(pick(['Almost!','Good try!','You can do it!','Let\'s look!']),'droop');
-    $('#fb').innerHTML=`<p>${c.q.fbHtml?c.q.fbHtml:c.q.fbEs?'It\'s '+esc(c.q.fbEs)+'.':c.q.oh?'It\'s the green one.':'It\'s '+esc(c.q.a)+'.'}</p><button class="btn" id="nextBtn">Next</button>`;
+    $('#fb').innerHTML=`<p>${c.q.map?`You tapped <b>${esc(o)}</b>. <b>${esc(c.q.a)}</b> is the green one.`:c.q.fbHtml?c.q.fbHtml:c.q.fbEs?'It\'s '+esc(c.q.fbEs)+'.':c.q.oh?'It\'s the green one.':'It\'s '+esc(c.q.a)+'.'}</p><button class="btn" id="nextBtn">Next</button>`;
     const go2=()=>{clearTimers();R.after()};$('#nextBtn').onclick=go2;
     /* move on by itself so a 5-year-old is never stuck; Next skips the wait */
-    R.tNext=setTimeout(go2,4800);if(isES(c.q))setTimeout(()=>playES(c.q.esWrong||c.q.esAfter||c.q.es||clean(c.q.a)),400);else if(P.read)speak(`Good try. It's ${spoken}.`,'calm');}
+    R.tNext=setTimeout(go2,4800);if(isES(c.q))setTimeout(()=>playES(c.q.esWrong||c.q.esAfter||c.q.es||clean(c.q.a)),400);else if(c.q.fbSay){if(P.read||isPre())speak('Good try. '+(c.q.map?`The green one is ${GEO.sayOf(c.q.a)}.`:c.q.fbSay),'calm')}else if(P.read)speak(`Good try. It's ${spoken}.`,'calm');}
 }
 /* Look back at any finished question in this round: same picture, their pick in red or green, the right answer, and Hear it. */
 function review(k,back){
@@ -1617,7 +1650,7 @@ function celebrate(ev,then){
   $('#overBox').innerHTML=`${P.buddy?`<div class="bud dance">${P.buddy}</div>`:STARSVG('bigstar')}<h2>New skill!</h2><p>You learned <b>${esc(ev.up)}</b>.</p>${ev.next?`<p>Next up: <b>${esc(ev.next)}</b></p>`:''}<button class="btn big pulse" id="overOk">Keep going</button>`;
   $('#over').hidden=false;sfx('fan');bigConfetti();if(P.read)speak(`New skill! You learned ${ev.up}!`,'cheer');$('#overOk').onclick=()=>{$('#over').hidden=true;then()};
 }
-function nextGame(){const rank=climbRank(P);return MODULES.find(M=>M.id!=='grid'&&M.n!==R.name&&frontier(P,M.pool)>=0&&GR[SK[frontier(P,M.pool)].g]<=rank)}
+function nextGame(){const rank=climbRank(P);return MODULES.find(M=>M.id!=='grid'&&M.n!==R.name&&frontier(P,M.pool)>=0&&(inGeo()||GR[SK[frontier(P,M.pool)].g]<=rank))}
 function finishGame(then){
   const climb=R.name==='Climb',ng=nextGame();
   $('#overBox').innerHTML=`<svg viewBox="0 0 64 64" class="trophyart" aria-hidden="true"><path d="M18 8h28v14a14 14 0 01-28 0z" style="fill:var(--star);stroke:var(--ink)" stroke-width="3"/><path d="M18 12H9a9 9 0 009 12M46 12h9a9 9 0 01-9 12" style="fill:none;stroke:var(--ink)" stroke-width="3"/><path d="M28 36h8v10h-8z" style="fill:var(--star);stroke:var(--ink)" stroke-width="3"/><rect x="20" y="46" width="24" height="9" rx="2" style="fill:var(--star);stroke:var(--ink)" stroke-width="3"/></svg>
@@ -1630,7 +1663,7 @@ function finishGame(then){
 function endRound(quiet){
   if(R.path)return endPath(quiet);
   clearTimers();buddySay('');const ok=R.res.filter(Boolean).length,pool=R.pool,mc=masteredCount(P,pool),mf=frontier(P,pool);
-  if(!R.ended){R.ended=true;R.got=awardStickers(ok===ROUND?2:1);R.day=markDay(P)}
+  if(!R.ended){R.ended=true;if(pool[0]>=NG)P.geoOn=true;R.got=awardStickers(ok===ROUND?2:1);R.day=markDay(P)}
   const hist=mf>=0?st(P,SK[mf].id).h:[];const right=sum(hist.slice(-10));
   const meter=mf>=0?`<div class="meter" aria-label="${right} of last 10 right">${[...Array(10)].map((_,k)=>{const v=hist.slice(-10)[k];return `<i class="${v===1?'ok':v===0?'no':''}"></i>`}).join('')}</div><small>Working on <b>${esc(SK[mf].n)}</b>. Get 9 of 10 right to learn it.</small>`:'<small>Everything here is learned. These rounds keep it sharp.</small>';
   const stick=stickHTML(R.got);
@@ -1707,13 +1740,15 @@ function renderWorld(){
   $('#wMathSub').textContent=mf>=0?SK[mf].n:'All done!';
   $('#wWordsSub').textContent=!P.wstart?'Tap to start':wf>=0?SK[wf].n:'All done!';
   const sf=frontier(P,ALLS);$('#wEsSub').textContent=!P.sstart?'Tap to start':P.sstart==='off'?'Off. Tap to turn on':sf>=0?SK[sf].n:'All done!';
+  const gf=frontier(P,ALLG);$('#wGeoSub').textContent=!P.geo?'States and countries':gf>=0?SK[gf].n:'All done!';
   if(!HDONE.has(P.id)){HDONE.add(P.id);importHabla().then(()=>{if(!$('#world').hidden){$('#wStars').textContent=P.stars||0;renderWorld()}})}
 }
 const clean=t=>String(t).replace(/[¿¡…?!.,]/g,'').trim();
 $('#wMath').onclick=()=>{setWorld('math');go('map')};
 $('#wEs').onclick=()=>{const go2=()=>{setWorld('es');go('map')};if(!P.sstart)askEsLevel(()=>esOn()?go2():renderWorld());else if(!esOn())askEsLevel(()=>esOn()?go2():renderWorld());else go2()};
+$('#wGeo').onclick=()=>{setWorld('geo');go('map')};
 $('#wWords').onclick=()=>ensureWords(()=>{setWorld('words');go('map')});
-$('#pathBtn').onclick=()=>ensureWords(()=>{const go2=()=>{const pools=[ALLM];if(P.wstart&&P.wstart!=='off')pools.push(ALLW);if(esOn())pools.push(ALLS);startRound([].concat(...pools),'Daily Path',{path:true,n:10,pools});if(esOn())loadESRec()};if(!P.sstart)askEsLevel(go2);else go2()});
+$('#pathBtn').onclick=()=>ensureWords(()=>{const go2=()=>{const pools=[ALLM];if(P.wstart&&P.wstart!=='off')pools.push(ALLW);if(esOn())pools.push(ALLS);if(P.geoOn)pools.push(ALLG);startRound([].concat(...pools),'Daily Path',{path:true,n:10,pools});if(esOn())loadESRec()};if(!P.sstart)askEsLevel(go2);else go2()});
 function endPath(quiet){
   clearTimers();buddySay('');const ok=R.res.filter(Boolean).length;
   if(!R.ended){R.ended=true;R.got=awardStickers(ok===ROUND?2:1);R.day=markDay(P);P.pathDone=dkey();save()}
