@@ -72,7 +72,9 @@ function mergeCollege(a, b) {
   a = obj(a); b = obj(b); const items = { ...obj(a.items) }, days = { ...obj(a.days) };
   for (const [k, v] of Object.entries(obj(b.items))) if (Array.isArray(v) && (!items[k] || v[2] >= items[k][2])) items[k] = v;
   for (const [k, v] of Object.entries(obj(b.days))) days[k] = Math.max(days[k] || 0, Number(v) || 0);
-  return { v: 1, items, days };
+  /* off: subject or unit id -> +time = turned off, -time = turned back on; the latest choice wins */
+  const off = { ...obj(a.off) }; for (const [k, v] of Object.entries(obj(b.off))) if (Number(v) && Math.abs(v) > Math.abs(off[k] || 0)) off[k] = Number(v);
+  return { v: 1, items, days, off };
 }
 async function collegeRoute(request, env, path, url) {
   if (!env.DB) return new Response('no db', { status: 500 });

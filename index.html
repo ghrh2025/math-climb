@@ -51,13 +51,15 @@
 :root[data-theme="dark"]{
   --paper:#121A2C; --grid:#1A2440; --card:#1A2338; --ink:#E9EEFB; --muted:#9DABCB; --line:#2D3A58;
   --good:#3CC48D; --goodbg:#163A2E; --bad:#F07A72; --badbg:#3F1E1E; --star:#F5C340; --pcsoft:#22324F; color-scheme:dark}
-html,body{height:100%}
+/* The page must not be taller than the screen by the status bar and home bar, or iPadOS slides it under the clock and blurs it. */
+:root{--sat:env(safe-area-inset-top,0px);--sab:env(safe-area-inset-bottom,0px);box-sizing:border-box;min-height:100dvh;background-color:var(--paper)}
+body::before{content:'';position:fixed;top:0;left:0;right:0;height:env(safe-area-inset-top,0px);background:var(--paper);z-index:40;pointer-events:none}
 body{background-color:var(--paper);background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:28px 28px;
   color:var(--ink);font-family:var(--body);font-size:17px;-webkit-tap-highlight-color:transparent;
   padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
 .app{max-width:720px;margin:0 auto;padding-block:20px 40px}
-#world:not([hidden]){min-height:calc(100dvh - 60px);display:flex;flex-direction:column;justify-content:center}
-#world>.top{position:sticky;top:0}
+#world:not([hidden]){min-height:calc(100dvh - 60px - var(--sat) - var(--sab));display:flex;flex-direction:column;justify-content:center}
+#world>.top{position:sticky;top:var(--sat)}
 h1,h2,h3{font-family:var(--display);margin:0;line-height:1.05;text-wrap:balance}
 button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
 button:focus-visible,input:focus-visible{outline:3px solid var(--pc);outline-offset:3px}
@@ -77,6 +79,9 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--pc);outline-off
 .brand h1{font-size:clamp(2.6rem,9vw,3.6rem);font-weight:800;letter-spacing:-.5px}
 .brand h1 span{color:var(--pc)}
 .brand h1{display:flex;align-items:center;gap:14px}.brandicon{width:1.25em;height:1.25em;border-radius:22%;box-shadow:0 3px 0 var(--line);flex:none}
+.brand{position:relative;padding-right:60px}.gear{position:absolute;top:0;right:0}
+.setcard{background:var(--card);border:2px solid var(--line);border-radius:20px;padding:14px 18px;display:grid;gap:10px;margin-bottom:8px}.setcard .hint{margin:0}
+.setrow{display:flex;align-items:center;gap:6px 12px;flex-wrap:wrap;padding:8px 0;border-bottom:1px solid var(--line)}.setrow b{flex:1 1 60px;font-size:1.1rem}.setrow .check{min-height:44px}.setrow .rm{color:var(--bad);font-weight:700;padding:10px 4px;text-decoration:underline}
 .brand p{color:var(--muted);margin:4px 0 0;font-size:1.1rem}
 .players{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:14px}
 .pcard{position:relative;text-align:left;background:var(--card);border:2px solid var(--line);border-radius:22px;padding:16px;display:flex;gap:14px;align-items:center;box-shadow:0 5px 0 var(--line);min-width:0}
@@ -86,7 +91,6 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--pc);outline-off
 .pcard h2{font-size:1.6rem}
 .pcard small{display:block;color:var(--muted);font-size:.9rem;margin-top:2px;overflow-wrap:anywhere}
 .pcard.add{border-style:dashed;box-shadow:none;justify-content:center;color:var(--muted);font-family:var(--display);font-weight:700;font-size:1.3rem;min-height:92px}
-.del{position:absolute;top:-10px;right:-10px;background:var(--bad);color:#fff;border-radius:999px;padding:4px 12px;font-weight:700;font-size:.85rem}
 .empty{color:var(--muted);margin:0 0 14px}
 .confirm{margin-top:16px;background:var(--badbg);border:2px solid var(--bad);border-radius:16px;padding:14px;display:flex;flex-wrap:wrap;gap:10px;align-items:center}
 .confirm p{margin:0;flex:1 1 220px}
@@ -164,7 +168,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--pc);outline-off
 .pie .on{fill:var(--pc)}.pie .off{fill:var(--pcsoft)}
 
 /* Overlay */
-.over{position:fixed;inset:0;background:color-mix(in srgb,var(--paper) 85%,transparent);display:grid;place-items:center;padding:20px;z-index:20}
+.over{position:fixed;inset:0;background:color-mix(in srgb,var(--paper) 85%,transparent);display:grid;place-items:center;padding:calc(16px + var(--sat)) 20px calc(16px + var(--sab));z-index:20}
 .over .box{background:var(--card);border:3px solid var(--pc);border-radius:26px;padding:26px;text-align:center;max-width:420px;display:grid;gap:14px;justify-items:center}
 .over h2{font-size:2.2rem;color:var(--pc)}
 .over p{margin:0;font-size:1.1rem}
@@ -222,7 +226,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--pc);outline-off
 .roundname{font-family:var(--display);font-weight:700;color:var(--muted);font-size:1rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:38%;flex:none}
 .btn.big{font-size:1.5rem;padding:14px 30px}
 .pulse{animation:breathe 1.8s ease-in-out infinite}
-.over .box{max-height:88vh;overflow:auto;box-sizing:border-box;width:100%}
+.over .box{max-height:calc(100dvh - 32px - var(--sat) - var(--sab));overscroll-behavior:contain;overflow:auto;box-sizing:border-box;width:100%}
 .coachrow{display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap}
 .cstep{display:grid;justify-items:center;gap:8px}
 .cic{width:64px;height:64px;border-radius:50%;background:var(--pcsoft);display:grid;place-items:center}
@@ -355,6 +359,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--pc);outline-off
 .dayline{font-weight:700;margin:6px 0}
 .lvls{display:grid;gap:10px;margin:12px 0}
 .lvls .btn{text-align:left}
+@media (min-width:700px){.over .box:has(.lvls){max-width:660px}.over .lvls{grid-template-columns:1fr 1fr;width:100%}}
 .lvls .btn small{display:block;font-size:.85rem;font-weight:600;opacity:.9}
 
 /* ---- Español ---- */
@@ -396,26 +401,36 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--pc);outline-off
   <section id="home">
     <header class="brand">
       <h1><img src="icon.svg" alt="" class="brandicon">Brain <span>Climb</span></h1>
+      <button class="iconbtn gear" data-go="settings" aria-label="Settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M10.3 2.8h3.4l.6 2.7 1.9.8 2.4-1.5 2.4 2.4-1.5 2.4.8 1.9 2.7.6v3.4l-2.7.6-.8 1.9 1.5 2.4-2.4 2.4-2.4-1.5-1.9.8-.6 2.7h-3.4l-.6-2.7-1.9-.8-2.4 1.5L3 20.400l1.500-2.400-.8-1.900L1 15.500v-3.400l2.700-.6.8-1.900L3 7.200l2.400-2.400 2.400 1.500 1.900-.8z" transform="translate(12 12) scale(.88) translate(-12 -13.800)"/></svg></button>
       <p>Who is playing?</p>
     </header>
     <p class="empty" id="emptyNote" hidden>Add each kid once. Progress saves on this device.</p>
     <div class="players" id="players"></div>
+  </section>
+
+  <!-- SETTINGS (gear on the home page) -->
+  <section id="settings" hidden>
+    <div class="top"><button class="iconbtn" data-go="home" aria-label="Back"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><h2>Settings</h2></div>
+    <h3 class="sect">Players</h3>
+    <div class="setcard">
+      <div id="setPlayers"></div>
+      <p class="hint">College mode adds a College world to that player's page.</p>
     <div id="confirmDel" class="confirm" hidden>
       <p id="confirmText"></p>
       <button class="btn" id="confirmYes" style="--pc:var(--bad)">Remove</button>
       <button class="btn ghost" id="confirmNo">Keep</button>
     </div>
-    <p style="text-align:center;margin-top:18px"><button class="link" id="editBtn">Edit players</button></p>
-    <div class="grown">
-      <span class="glabel">For grown-ups</span>
-      <span style="font-weight:700">🎓 College mode</span>
-      <div class="vrow" id="colWho"></div>
-      <p class="hint" style="margin:0 0 8px">Adds a College world to that player's page. Each player's progress is their own.</p>
+    </div>
+    <h3 class="sect">Reading voice and sound</h3>
+    <div class="setcard">
       <label for="voiceSel" style="font-weight:700">Reading voice</label>
       <div class="vrow"><select id="voiceSel"></select><button class="btn ghost" id="voiceTest" type="button">Test</button></div>
       <p class="hint" id="voiceNote"></p>
       <label class="check"><input type="checkbox" id="sndChk"> Sound effects (chimes and fanfares)</label>
-      <span style="font-weight:700;margin-top:8px">Your voice</span>
+      <p class="hint">On iPad, a more natural voice is free: Settings, Accessibility, Spoken Content, Voices, English. Download an "Enhanced" or "Premium" voice, then pick it here.</p>
+    </div>
+    <h3 class="sect">Your voice</h3>
+    <div class="setcard">
       <p class="hint" id="myVoiceNote">Read a short script once, and the app cheers and asks the little-kid questions in your voice.</p>
       <div class="vrow"><button class="btn ghost" id="myVoiceBtn" type="button">Record your voice</button></div>
       <label class="check"><input type="checkbox" id="myVoiceChk"> Use my recorded voice</label>
@@ -423,7 +438,6 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--pc);outline-off
         <input type="range" id="vgain" min="0.25" max="2.5" step="0.05" style="flex:1;min-width:140px"><span id="vgainV" style="min-width:3.2em"></span>
         <button class="btn ghost" id="vgainTest" type="button">Compare</button></div>
       <p class="hint">Tap Compare: you hear your voice, then the iPad voice. Slide until they sound the same.</p>
-      <p class="hint">On iPad, a more natural voice is free: Settings, Accessibility, Spoken Content, Voices, English. Download an "Enhanced" or "Premium" voice, then pick it here.</p>
     </div>
   </section>
 
@@ -478,7 +492,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--pc);outline-off
       <button class="worldbtn" id="wWords"><span class="wi">📖</span><h3>Words</h3><small id="wWordsSub"></small></button>
       <button class="worldbtn" id="wEs"><span class="wi">🌎</span><h3>Español</h3><small id="wEsSub"></small></button>
       <button class="worldbtn" id="wGeo"><span class="wi">🗺️</span><h3>Places</h3><small id="wGeoSub"></small></button>
-      <button class="worldbtn" id="wCol" style="display:none"><span class="wi">🎓</span><h3>College</h3><small>Seven subjects</small></button>
+      <button class="worldbtn" id="wCol" style="display:none"><span class="wi">🎓</span><h3>College</h3><small>Your subjects</small></button>
     </div>
   </section>
 
@@ -1138,7 +1152,7 @@ function voiceScore(v){
   if(/en[-_]US/i.test(v.lang))s+=10;return s;
 }
 function voiceList(){try{return speechSynthesis.getVoices().filter(v=>voiceScore(v)>0).sort((a,b)=>voiceScore(b)-voiceScore(a))}catch(e){return[]}}
-function loadVoice(){const L=voiceList();VOICE=(DB.voice&&L.find(v=>v.name===DB.voice))||L[0]||null;if(!$('#home').hidden)renderVoicePicker()}
+function loadVoice(){const L=voiceList();VOICE=(DB.voice&&L.find(v=>v.name===DB.voice))||L[0]||null;if(!$('#settings').hidden)renderVoicePicker()}
 try{loadVoice();speechSynthesis.onvoiceschanged=loadVoice}catch(e){}
 const MOOD={q:[.95,1.05],cheer:[1.05,1.25],calm:[.92,1]};
 function tts(t,mood='q',done){try{if(!('speechSynthesis' in window)){done&&done();return}speechSynthesis.cancel();
@@ -1179,7 +1193,7 @@ function idb(){return IDBP||(IDBP=new Promise((res,rej)=>{try{const q=indexedDB.
 async function idbAll(){try{const db=await idb();return await new Promise(res=>{const out={};const c=db.transaction('clips').objectStore('clips').openCursor();c.onsuccess=()=>{const cur=c.result;if(cur){out[cur.key]=cur.value;cur.continue()}else res(out)};c.onerror=()=>res(out)})}catch(e){return{}}}
 async function idbPut(k,v){try{const db=await idb();await new Promise(res=>{const tx=db.transaction('clips','readwrite');tx.objectStore('clips').put(v,k);tx.oncomplete=tx.onerror=()=>res()})}catch(e){}}
 async function idbDel(k){try{const db=await idb();await new Promise(res=>{const tx=db.transaction('clips','readwrite');tx.objectStore('clips').delete(k);tx.oncomplete=tx.onerror=()=>res()})}catch(e){}}
-idbAll().then(all=>{Object.assign(VR,all);if(!$('#home').hidden)renderVoicePicker();loadRepoClips()});
+idbAll().then(all=>{Object.assign(VR,all);if(!$('#settings').hidden)renderVoicePicker();loadRepoClips()});
 
 /* playback */
 /* iPad: 'playback' keeps sound on the loud speaker and plays even in silent mode. Using the mic switches the iPad to
@@ -1277,7 +1291,7 @@ $('#recMissing').onclick=()=>recRun(voiceScript().filter(x=>!VR[x.k]));
 $('#recUndo').onclick=()=>{const R0=REC;if(!R0||!R0.last)return;R0.pos=Math.max(0,R0.pos-1);delete VR[R0.last.k];delete VC[R0.last.k];idbDel(R0.last.k);R0.last=null;R0.state='wait';R0.loudRun=0;showLine();recMsg('Read it again, then pause')};
 $('#recSkip').onclick=()=>{const R0=REC;if(!R0)return;R0.pos++;R0.state='wait';R0.loudRun=0;if(R0.pos>=R0.items.length)return recFinish();showLine()};
 $('#recStop').onclick=()=>recFinish();
-$('#recBack').onclick=()=>{recFinish(true);go('home')};
+$('#recBack').onclick=()=>{recFinish(true);go('settings')};
 $('#recClear').onclick=()=>{const c=$('#recClearOk');c.hidden=!c.hidden};
 $('#recClearYes').onclick=async()=>{for(const k of Object.keys(VR)){delete VR[k];delete VC[k];await idbDel(k)}$('#recClearOk').hidden=true;renderRecList();$('#ghMsg').textContent='Deleted on this device. Tap Save to GitHub to remove them everywhere.'};
 $('#myVoiceBtn').onclick=()=>{$('#recIntroMsg').textContent='';go('rec')};
@@ -1296,7 +1310,7 @@ async function loadRepoClips(){
     for(const [k,v] of Object.entries(j.clips||{})){if(VR[k]&&VR[k].src==='me')continue;const c={sr:v.sr,pcm:b64d(v.d),src:'repo'};VR[k]=c;delete VC[k];idbPut(k,c)}
     /* a clip deleted from the repo on another device: drop our old repo copy */
     for(const k of Object.keys(VR))if(VR[k].src==='repo'&&!(j.clips||{})[k]){delete VR[k];delete VC[k];idbDel(k)}
-    if(!$('#home').hidden)renderVoicePicker();if(!$('#rec').hidden)renderRecList();
+    if(!$('#settings').hidden)renderVoicePicker();if(!$('#rec').hidden)renderRecList();
   }catch(e){}
 }
 async function ghSave(){
@@ -1333,13 +1347,13 @@ $('#vgainTest').onclick=()=>{actx();const k=Object.keys(VR).find(k=>/great job/.
   if(k){const id=++SPK_ID;stopClips();playClips([k],id,ipad)}else{const ESK=ESREC&&Object.keys(ESREC)[0];if(ESK)playES(ESK,()=>setTimeout(()=>tts('Great job!','cheer'),350));else tts('Record your voice first.')}};
 
 /* ---------- navigation (rec added) ---------- */
-const SECTIONS=['home','add','world','map','play','grid','rec','me'];
-function go(id){SECTIONS.forEach(s=>$('#'+s).hidden=s!==id);$('#buddy').hidden=id!=='play'||!(P&&P.buddy);window.scrollTo(0,0);if(id==='home')renderHome();if(id==='map')renderMap();if(id==='world')renderWorld();if(id==='add')renderAdd();if(id==='grid')renderGrid();if(id==='rec')renderRecList();if(id==='me')renderMe()}
+const SECTIONS=['home','settings','add','world','map','play','grid','rec','me'];
+function go(id){SECTIONS.forEach(s=>$('#'+s).hidden=s!==id);$('#buddy').hidden=id!=='play'||!(P&&P.buddy);window.scrollTo(0,0);if(id==='home')renderHome();if(id==='settings')renderSettings();if(id==='map')renderMap();if(id==='world')renderWorld();if(id==='add')renderAdd();if(id==='grid')renderGrid();if(id==='rec')renderRecList();if(id==='me')renderMe()}
 document.querySelectorAll('[data-go]').forEach(b=>b.addEventListener('click',()=>go(b.dataset.go)));
 function setColor(c){document.documentElement.style.setProperty('--pc',c||COLORS[0]);document.documentElement.style.setProperty('--pcsoft',`color-mix(in srgb, ${c||COLORS[0]} 16%, var(--card))`)}
 
 /* ---------- home ---------- */
-let editing=false,pendingDel=null;
+let pendingDel=null;
 /* College mode, per player. Saved as college_<id>: +time on, -time off. Gregory starts with it on. */
 const colOn=p=>{const v=DB['college_'+p.id];return v?v>0:/^gregory$/i.test(p.name.trim())};
 function renderHome(){
@@ -1347,24 +1361,26 @@ function renderHome(){
   $('#emptyNote').hidden=DB.players.length>0;
   DB.players.forEach(p=>{
     const fi=frontier(p,ALLM);const b=document.createElement('button');b.className='pcard';
-    b.innerHTML=`<span class="avatar${p.buddy?' hasbud':''}" style="background:${p.buddy?`color-mix(in srgb, ${p.color} 25%, var(--card))`:p.color}">${p.buddy||esc(p.name[0]||'?').toUpperCase()}</span><span class="meta"><h2>${esc(p.name)}</h2><small>${fi>=0?'Climbing: '+SK[fi].n:'Reached the summit'}</small><small>${masteredCount(p)} of ${SK.length} skills</small></span>${editing?'<span class="del">Remove</span>':''}`;
-    b.onclick=()=>{if(editing){pendingDel=p.id;$('#confirmText').textContent=`Remove ${p.name} and all their progress?`;$('#confirmDel').hidden=false}else{P=p;go('world')}};
+    b.innerHTML=`<span class="avatar${p.buddy?' hasbud':''}" style="background:${p.buddy?`color-mix(in srgb, ${p.color} 25%, var(--card))`:p.color}">${p.buddy||esc(p.name[0]||'?').toUpperCase()}</span><span class="meta"><h2>${esc(p.name)}</h2><small>${fi>=0?'Climbing: '+SK[fi].n:'Reached the summit'}</small><small>${masteredCount(p)} of ${SK.length} skills</small></span>`;
+    b.onclick=()=>{P=p;go('world')};
     box.appendChild(b);
   });
   const a=document.createElement('button');a.className='pcard add';a.textContent='+ Add player';a.onclick=()=>go('add');box.appendChild(a);
-  $('#editBtn').textContent=editing?'Done editing':'Edit players';$('#editBtn').hidden=!DB.players.length;
-  $('#colWho').innerHTML=DB.players.map(p=>`<label class="check" style="margin-right:12px"><input type="checkbox" data-id="${esc(p.id)}" ${colOn(p)?'checked':''}> ${esc(p.name)}</label>`).join('');
-  document.querySelectorAll('#colWho input').forEach(c=>c.onchange=()=>{DB['college_'+c.dataset.id]=c.checked?Date.now():-Date.now();save()});
+}
+function renderSettings(){
+  setColor(COLORS[0]);$('#confirmDel').hidden=true;
+  $('#setPlayers').innerHTML=DB.players.length?DB.players.map(p=>`<div class="setrow"><b>${esc(p.name)}</b><label class="check"><input type="checkbox" data-id="${esc(p.id)}" ${colOn(p)?'checked':''}> College mode</label><button class="rm" type="button" data-id="${esc(p.id)}" aria-label="Remove ${esc(p.name)}">Remove</button></div>`).join(''):'<p class="hint">No players yet.</p>';
+  document.querySelectorAll('#setPlayers input').forEach(c=>c.onchange=()=>{DB['college_'+c.dataset.id]=c.checked?Date.now():-Date.now();save()});
+  document.querySelectorAll('#setPlayers .rm').forEach(b=>b.onclick=()=>{const p=DB.players.find(x=>x.id===b.dataset.id);pendingDel=p.id;$('#confirmText').textContent=`Remove ${p.name} and all their progress?`;$('#confirmDel').hidden=false;$('#confirmDel').scrollIntoView({block:'nearest'})});
   renderVoicePicker();$('#sndChk').checked=DB.sound!==false;
   {const S=voiceScript(),n=S.filter(x=>VR[x.k]).length;$('#myVoiceChk').checked=DB.myVoice===true;$('#myVoiceChk').disabled=!n;
    $('#myVoiceBtn').textContent=n?`Your voice: ${n} of ${S.length} lines`:'Record your voice'}
 }
-$('#editBtn').onclick=()=>{editing=!editing;$('#confirmDel').hidden=true;renderHome()};
 $('#voiceSel').onchange=e=>{DB.voice=e.target.value||null;save();loadVoice();speak("Hi! Let's do some math. What is 3 plus 4?")};
 $('#sndChk').onchange=e=>{DB.sound=e.target.checked;save();if(DB.sound)sfx('ok')};
 $('#voiceTest').onclick=()=>speak("Hi! Let's do some math. What is 3 plus 4?");
 $('#confirmNo').onclick=()=>{$('#confirmDel').hidden=true;pendingDel=null};
-$('#confirmYes').onclick=()=>{DB.players=DB.players.filter(p=>p.id!==pendingDel);DB.gone=(DB.gone||[]).concat(pendingDel);save();$('#confirmDel').hidden=true;editing=false;renderHome()};
+$('#confirmYes').onclick=()=>{DB.players=DB.players.filter(p=>p.id!==pendingDel);DB.gone=(DB.gone||[]).concat(pendingDel);save();pendingDel=null;renderSettings()};
 function esc(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
 
 /* ---------- add player ---------- */
@@ -1757,7 +1773,7 @@ $('#wEs').onclick=()=>{const go2=()=>{setWorld('es');go('map')};if(!P.sstart)ask
 $('#wCol').onclick=()=>{location.href='/college?p='+encodeURIComponent(P.id)};
 $('#wGeo').onclick=()=>{setWorld('geo');go('map')};
 $('#wWords').onclick=()=>ensureWords(()=>{setWorld('words');go('map')});
-$('#pathBtn').onclick=()=>ensureWords(()=>{const go2=()=>{const pools=[ALLM];if(P.wstart&&P.wstart!=='off')pools.push(ALLW);if(esOn())pools.push(ALLS);if(P.geoOn)pools.push(ALLG);startRound([].concat(...pools),'Daily Path',{path:true,n:10,pools});if(esOn())loadESRec()};if(!P.sstart)askEsLevel(go2);else go2()});
+$('#pathBtn').onclick=()=>ensureWords(()=>{const go2=()=>{const pools=[ALLM];if(P.wstart&&P.wstart!=='off')pools.push(ALLW);if(esOn())pools.push(ALLS);/* Places is always in: questions 4 and 8. The other worlds take turns. */let t=0;const plan=[...Array(10)].map((_,i)=>i===3||i===7?ALLG:pools[t++%pools.length]);P.geoOn=true;startRound([].concat(...pools,ALLG),'Daily Path',{path:true,n:10,pools:plan});if(esOn())loadESRec()};if(!P.sstart)askEsLevel(go2);else go2()});
 function endPath(quiet){
   clearTimers();buddySay('');const ok=R.res.filter(Boolean).length;
   if(!R.ended){R.ended=true;R.got=awardStickers(ok===ROUND?2:1);R.day=markDay(P);P.pathDone=dkey();save()}
