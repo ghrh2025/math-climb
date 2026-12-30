@@ -248,7 +248,7 @@ A difference-in-differences study leans on which assumption?|parallel trends|ran
 What does blocking do in an experiment?|removes known variation from the comparison|hides treatment from subjects|raises the sample size|replaces randomization|Block what you can, randomize what you cannot.
 What is overfitting?|modeling noise in the training data|using too few predictors|using too much data|ignoring outliers|It shows up as great training error and poor test error.
 Online reviews skew to 1 and 5 stars largely because of|self-selection|measurement error|random sampling|regression to the mean|People with mild opinions rarely bother to write.
-Testing 20 true null hypotheses at 0.05, how many false positives do you expect?|1|0|5|20|20 × 0.05. That's why data dredging always finds something.
+Testing 20 true null hypotheses at 0.05, how many false positives do you expect?|1|0|5|20|20 × 0.05. The chance of at least one is about 64%, which is why data dredging so often finds something.
 `)}]};
 
 /* ================= MARKETING ================= */
@@ -329,16 +329,91 @@ Services are produced and consumed at once. This is called|inseparability|intang
 Byron Sharp's "How Brands Grow" argues growth comes mainly from|reaching more light buyers|deepening loyalty of heavy buyers|narrow targeting|price promotions|It leans on the double jeopardy pattern: small brands have fewer buyers who are also slightly less loyal.
 `)}]};
 
+/* ================= PSYCHOLOGY AND BEHAVIORAL SCIENCE ================= */
+const psy={id:'ps',n:'Psychology and behavior',ic:'Ψ',c:'#A03A6B',units:[
+{id:'learn',n:'Learning and conditioning',items:mc(`
+In Pavlov's experiments, the food was the|unconditioned stimulus|conditioned stimulus|conditioned response|neutral stimulus|Food triggers salivation with no training. The bell had to be learned.
+Taking away a chore because a child finished homework, so homework happens more, is|negative reinforcement|positive reinforcement|negative punishment|positive punishment|Negative means something is removed. Reinforcement means the behavior increases.
+Taking away screen time so that hitting happens less is|negative punishment|negative reinforcement|positive punishment|extinction|Something is removed and the behavior decreases.
+Slot machines pay out on which schedule?|variable ratio|fixed ratio|variable interval|fixed interval|Payoff comes after an unpredictable number of plays, which produces high, steady responding.
+A paycheck every two weeks most resembles which schedule?|fixed interval|fixed ratio|variable ratio|variable interval|The textbook example, though strictly the reward should depend on a response made after the time is up.
+Reinforcing closer and closer steps toward a target behavior is|shaping|chaining|modeling|priming|Skinner used it to teach pigeons surprisingly complex behavior.
+When reinforcement stops, a behavior often gets worse before it fades. This is|an extinction burst|spontaneous recovery|stimulus generalization|habituation|It's why ignoring a tantrum can look like failure at first.
+An extinguished response comes back after a rest. This is|spontaneous recovery|an extinction burst|higher-order conditioning|sensitization|Extinction suppresses the learning. It doesn't erase it.
+Bandura's Bobo doll studies are evidence for|observational learning|latent learning|classical conditioning|insight learning|Children copied aggression they had only watched.
+Tolman's rats learned a maze without reward and showed it once food appeared. This is|latent learning|shaping|learned helplessness|operant extinction|It suggested a cognitive map, not just a chain of reinforced turns.
+`)},
+{id:'cog',n:'Memory and thinking',items:mc(`
+Miller's classic estimate of short-term memory span was about|7 items, plus or minus 2|3 items, plus or minus 1|12 items, plus or minus 3|20 items, plus or minus 5|Later work by Cowan puts it nearer 4 chunks when rehearsal is blocked.
+Remembering the first items in a list best is the|primacy effect|recency effect|spacing effect|misinformation effect|Early items get more rehearsal. Together with recency it makes the serial position curve.
+Memory for how to ride a bike is|procedural|episodic|semantic|declarative|It's a kind of implicit memory. You can do it without describing it.
+Loftus and Palmer changed one verb, such as "smashed" or "hit," and changed|people's speed estimates|people's color memory|how many cars they saw|whether they recalled the film at all|The wording of a question can reshape what witnesses report.
+Judging plane crashes as common because they come to mind easily is the|availability heuristic|representativeness heuristic|anchoring effect|framing effect|Ease of recall stands in for actual frequency.
+In the Linda problem, people rate "bank teller and feminist" as likelier than "bank teller." This is the|conjunction fallacy|gambler's fallacy|base rate effect|hindsight bias|Two things together can't be more probable than one of them alone.
+Looking mainly for evidence that supports what you already believe is|confirmation bias|hindsight bias|the halo effect|functional fixedness|Actively looking for disconfirming cases helps.
+In Kahneman's terms, System 1 is|fast and automatic|slow and effortful|logical and verbal|found only in children|System 2 is the slow, effortful one.
+Which study habit best builds long-term retention?|spaced self-testing|rereading|highlighting|one long cram session|The testing and spacing effects are among the most reliable findings in learning research.
+Failing to see that a box could serve as a candle shelf is|functional fixedness|mental set only|an algorithm|belief perseverance|From Duncker's candle problem.
+`)},
+{id:'social',n:'Social psychology',items:mc(`
+Explaining someone's lateness by laziness while ignoring traffic is the|fundamental attribution error|self-serving bias|just-world belief|false consensus effect|We overweight character and underweight the situation.
+Asch's line studies were about|conformity|obedience|bystander inaction|persuasion|Many people went along with a plainly wrong group at least once.
+In Milgram's best-known version, about what share went to the maximum shock?|65%|10%|35%|95%|26 of 40 participants. The number varied a lot across versions of the setup.
+In Festinger and Carlsmith's study, who later rated the dull task as more enjoyable?|those paid $1 to say it was fun|those paid $20 to say it was fun|those paid nothing and not asked|those warned it was dull|With little outside justification, they shifted their attitude to reduce dissonance.
+In the classic finding, a person is less likely to help when others are present. This is|the bystander effect|social facilitation|groupthink|deindividuation|Diffusion of responsibility is a main explanation. In real public emergencies, someone often does step in.
+People pulling less hard on a rope as a team grows is|social loafing|social facilitation|group polarization|conformity|Making each person's effort visible reduces it.
+After discussion, a mildly cautious group becomes very cautious. This is|group polarization|groupthink|minority influence|the contact effect|Discussion tends to push a group further in the direction it already leaned.
+Agreeing to a small request makes a larger one easier to get. This is|foot in the door|door in the face|lowballing|the norm of reciprocity|Door in the face starts with a huge request and then backs down.
+In Allport's contact hypothesis, prejudice falls most when groups|share goals and equal status|compete for a prize|meet briefly and often|avoid discussing differences|Cooperation and support from authorities are the other two conditions.
+Believing far more people share your views than really do is the|false consensus effect|spotlight effect|self-serving bias|mere exposure effect|The spotlight effect is overestimating how much others notice you.
+`)},
+{id:'dev',n:'Development',items:mc(`
+In Piaget's theory, object permanence develops during which stage?|sensorimotor|preoperational|concrete operational|formal operational|Birth to about 2. Later work finds signs of it earlier than Piaget thought.
+A child says the taller glass has more water, though none was added. What is missing?|conservation|object permanence|attachment|abstract reasoning|Typical of the preoperational stage, roughly ages 2 to 7.
+Vygotsky's zone of proximal development is what a child can do|with help but not yet alone|alone without any help|only after puberty|better than their peers|Scaffolding is support that is gradually taken away.
+In the Strange Situation, a securely attached infant typically|is upset at separation and soothed on reunion|ignores the parent on return|clings and stays angry on return|shows no interest in exploring|Ainsworth's other original patterns are avoidant and ambivalent, also called resistant.
+Harlow's infant monkeys spent most of their time with|the soft cloth mother|the wire mother with milk|other infant monkeys|neither mother|Contact comfort mattered more than food alone.
+Erikson's central conflict in adolescence is|identity versus role confusion|trust versus mistrust|intimacy versus isolation|industry versus inferiority|Intimacy versus isolation follows in young adulthood.
+Baumrind's authoritative parenting combines|high warmth and high expectations|low warmth and high control|high warmth and few limits|low warmth and few limits|High control with low warmth is authoritarian, one letter-swap away.
+The false-belief (Sally-Anne) task tests|theory of mind|conservation|working memory span|moral reasoning|Many children pass at around 4.
+A person who follows rules mainly to avoid being punished is at which Kohlberg level?|preconventional|conventional|postconventional|formal operational|Conventional reasoning looks to approval and social order.
+Comparing 20, 40 and 60 year olds at one point in time is which design?|cross-sectional|longitudinal|sequential only|case study|Fast, but it mixes up age with generation, called a cohort effect.
+`)},
+{id:'change',n:'Motivation and behavior change',items:mc(`
+In applied behavior analysis, ABC stands for|antecedent, behavior, consequence|attitude, belief, change|action, belief, cue|awareness, behavior, commitment|What came before, what happened, what followed.
+Self-determination theory names three basic needs: autonomy, competence and|relatedness|achievement|safety|power|Deci and Ryan. Meeting all three supports intrinsic motivation.
+Paying children for drawing they already loved made them draw less later. This is the|overjustification effect|Premack principle|Hawthorne effect|placebo effect|Expected rewards can crowd out intrinsic interest.
+"Eat your peas, then you can go play" uses the|Premack principle|overjustification effect|Yerkes-Dodson law|law of large numbers|A preferred activity reinforces a less preferred one.
+"If it's 7 a.m., then I'll put on my running shoes" is|an implementation intention|a stretch goal|a commitment device|a token economy|Gollwitzer's if-then plans tie the action to a cue.
+In the stages of change model, someone thinking about quitting but not ready is in|contemplation|precontemplation|preparation|maintenance|Prochaska and DiClemente. Precontemplation means not considering it yet.
+Bandura's self-efficacy is|belief that you can carry out a behavior|overall self-esteem|need for approval|actual skill level|It's specific to a task. You can have plenty for cooking and little for public speaking.
+The Yerkes-Dodson law describes performance and arousal as|an inverted U|a straight rising line|a straight falling line|unrelated|Moderate arousal tends to be best, and harder tasks do better with less.
+A nudge, as Thaler and Sunstein define it,|changes behavior without banning options|uses fines to change behavior|requires people to choose correctly|works only through education|Putting fruit at eye level is a nudge. Banning junk food isn't.
+Motivational interviewing works mainly by|drawing out the person's own reasons to change|presenting strong evidence|warning about consequences|setting goals for the person|Miller and Rollnick. Arguing for change often makes people defend staying put.
+`)},
+{id:'brain',n:'Brain, mind and disorders',items:mc(`
+Which structure is essential for forming new conscious memories?|hippocampus|cerebellum|medulla|thalamus|After losing much of his on both sides, patient H.M. couldn't form them.
+Damage to Broca's area mainly impairs|producing speech|recognizing faces|hearing tones|balance|Wernicke's area is tied to understanding language.
+The amygdala is most associated with|threat and emotional learning|balance and posture|vision|breathing|It's involved in positive emotion too, not only fear.
+Which branch of the nervous system drives fight or flight?|sympathetic|parasympathetic|somatic|central|The parasympathetic branch settles the body back down.
+What does an SSRI do?|slows the reuptake of serotonin|blocks all dopamine receptors|adds serotonin directly|speeds the breakdown of serotonin|More serotonin stays in the synapse. That doesn't show low serotonin causes depression.
+What is the core idea of cognitive behavioral therapy?|Thoughts, feelings and behavior affect each other.|Dreams reveal hidden wishes.|Insight into childhood is required.|Only the environment matters.|Change the thinking or the behavior and the feelings can follow.
+Exposure with response prevention is a leading therapy for|OCD|schizophrenia|dyslexia|narcolepsy|The person faces the trigger without doing the ritual.
+Obsessions and compulsions differ because obsessions are|unwanted thoughts and compulsions are repeated acts|repeated acts and compulsions are unwanted thoughts|pleasant and compulsions are not|always about cleaning|Compulsions can also be mental acts, like silent counting.
+Which Big Five trait best predicts job performance across many jobs?|conscientiousness|openness|extraversion|agreeableness|The relationship is modest but shows up consistently.
+The biopsychosocial model says health problems arise from|biology, psychology and social context together|genes alone|stress alone|personal choices alone|George Engel proposed it in 1977 as a wider alternative to the biomedical model.
+`)}]};
+
 /* ================= SPANISH ================= */
 const es={id:'es',n:'Español',ic:'Ñ',c:'#B3261E',lang:'es',strict:true,units:[
 {id:'subj',n:'Subjuntivo',items:[...type(`
 Dudo que ellos ___ (saber) la respuesta.|sepan|Doubt triggers the subjunctive. Saber is irregular: sepa.
 Si yo ___ (tener) tiempo, iría contigo.|tuviera/tuviese|Hypothetical si-clauses take the imperfect subjunctive, with the conditional in the other half.
-Ojalá que ___ (haber) café todavía.|haya|Impersonal haber: haya.
+Ojalá que ___ (haber) café todavía.|haya/hubiera/hubiese|Haya if there may well be some. Hubiera also works, for a wish you doubt will come true.
 Me pidió que le ___ (traer) el informe.|trajera/trajese|A past-tense request calls for the imperfect subjunctive.
 Cuando ___ (llegar, tú) mañana, avísame.|llegues|Cuando plus a future event takes the subjunctive. Watch the g to gu spelling.
 Buscamos a alguien que ___ (poder) traducir esto.|pueda|The person may not exist, so the clause is subjunctive.
-Habla como si lo ___ (ser) todo.|fuera/fuese|Como si always takes a past subjunctive.
+Habla como si lo ___ (saber) todo.|supiera/supiese|Como si always takes a past subjunctive.
 Si me lo hubieras dicho, te ___ (haber, yo) ayudado.|habría/hubiera/hubiese|The result can be habría or hubiera ayudado.
 `),...mc(`
 Which is correct?|No creo que venga.|No creo que viene.|No creo que vendría hoy mañana.|No creo que vino ayer mañana.|Negated belief takes the subjunctive. Creo que viene stays indicative.
@@ -364,10 +439,10 @@ La reunión ___ en el segundo piso.|es|está|hay|esta|Events take ser for locati
 "Está listo" compared with "es listo" means|he's ready, not he's clever|he's clever, not he's ready|he's quick, not he's slow|there's no difference|Estar listo is ready, ser listo is clever.
 Lo hizo ___ amor.|por|para|a|con el|Por gives the motive.
 Necesito el informe ___ el viernes.|para|por|en|desde|A deadline takes para. Por el viernes would mean around or during it.
-___ ser tan joven, sabe mucho.|Para|Por|De|Con|Para marks the contrast with what you'd expect.
+___ ser tan joven, sabe mucho.|Para|Por|De|En|Para marks the contrast with what you'd expect.
 La sopa está rica. The use of estar here signals|a reaction to this particular soup|that soup is always delicious|a permanent trait|that the soup is expensive|Es rica would describe it in general, and of a person would mean wealthy.
 Te cambio mi silla ___ la tuya.|por|para|a|de|Exchange takes por.
-La carta fue escrita ___ la directora.|por|para|de|con|The agent in a true passive takes por.
+The principal wrote the letter: La carta fue escrita ___ la directora.|por|para|de|con|The agent in a true passive takes por. Para la directora would mean it was written for her.
 Which is right for "He is dead"?|Está muerto.|Es muerto.|Fue muerte.|Ha muerte.|A resulting state takes estar, however permanent.
 "Estoy por salir" in much of Latin America means|I'm about to leave|I'm for leaving early|I left already|I refuse to leave|Estar para salir is common for this in Spain, where estar por can mean being inclined to.
 `)},
@@ -385,7 +460,7 @@ Which is right for "He is dead"?|Está muerto.|Es muerto.|Fue muerte.|Ha muerte.
 `)},
 {id:'false',n:'Falsos amigos y vocabulario',items:mc(`
 "Actualmente" means|currently|actually|recently|really|Actually is en realidad or de hecho.
-"Asistir a" means|to attend|to assist|to insist on|to visit|To assist is ayudar.
+"Asistir a una reunión" means|to attend a meeting|to assist at a meeting|to insist on a meeting|to cancel a meeting|To assist is usually ayudar.
 "Realizar" most often means|to carry out|to realize|to be realistic|to relax|To realize is darse cuenta de.
 "Pretender" usually means|to intend or aim|to pretend|to prevent|to present|To pretend is fingir.
 "Embarazada" means|pregnant|embarrassed|barren|crowded|Embarrassed is avergonzada, or apenada in some countries.
@@ -517,11 +592,11 @@ How do you ask "Where is the bathroom?"|Onde fica o banheiro?|Quando é o banhei
 `)]},
 {id:'past',n:'7. Talking about the past',items:[...type(`
 Ontem eu ___ (falar) com ele.|falei|-ar past: eu falei, você falou, nós falamos, eles falaram.
-Você ___ (comer) o pão?|comeu|-er past: eu comi, você comeu, eles comeram.
+Você ___ (comer) o pão ontem?|comeu|-er past: eu comi, você comeu, eles comeram.
 Eu ___ (ir) ao mercado ontem.|fui|Irregular: eu fui, você foi, nós fomos, eles foram.
-Ela ___ (fazer) o jantar.|fez|Eu fiz, ela fez, eles fizeram.
-Eu ___ (ter) uma reunião ontem.|tive|Eu tive, você teve.
-Eles ___ (trabalhar) muito.|trabalharam|The past ends in -aram, the present in -am.
+Ontem ela ___ (fazer) o jantar.|fez|Eu fiz, ela fez, eles fizeram.
+Eu ___ (ter) uma reunião ontem.|tive/tinha|Eu tive, você teve. Tinha also works, for a meeting that was on the calendar.
+Ontem eles ___ (trabalhar) muito.|trabalharam|The past ends in -aram, the present in -am.
 Nós ___ (comer) às oito ontem.|comemos|Same as the present for nós. Ontem tells you which.
 Eu ___ (estar) em casa ontem.|estive/estava|Both work. Estava describes the scene, estive treats it as finished.
 `),...mc(`
@@ -541,5 +616,5 @@ Eu ___ (estar) em casa ontem.|estive/estava|Both work. Estava describes the scen
 "Dar um jeito" means|to find a way|to give a gift|to tell a joke|to take a nap|The jeitinho is a famous Brazilian knack for working around obstacles.
 `)}]};
 
-window.COLLEGE=[english,math,stats,mkt,es,pt];
+window.COLLEGE=[english,math,stats,mkt,psy,es,pt];
 })();

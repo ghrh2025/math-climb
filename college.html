@@ -8,10 +8,10 @@
 <link rel="icon" href="/icon.svg"><link rel="apple-touch-icon" href="/icon-180.png">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Atkinson+Hyperlegible:wght@400;700&display=swap">
 <style>
-/* College mode: the parent's half of Brain Climb. Same paper and type as the kids' app, set tighter and quieter. */
-:root{--paper:#EEF4FB;--grid:#DCE6F3;--card:#fff;--ink:#1B2547;--muted:#55628A;--line:#C6D3E7;--good:#187A53;--goodbg:#DDF3E9;--bad:#B73A33;--badbg:#FBE3E1;--pc:#1F5FA8;--pt:var(--pc);
+/* College mode: the grown-up half of Brain Climb. Same paper and type as the kids' app, set tighter and quieter. */
+:root{--paper:#EEF4FB;--grid:#DCE6F3;--card:#fff;--ink:#1B2547;--muted:#55628A;--line:#C6D3E7;--good:#187A53;--goodbg:#DDF3E9;--bad:#B73A33;--badbg:#FBE3E1;--pc:#1F5FA8;--pt:var(--pc);--now:#7C879F;
  --display:"Baloo 2","Trebuchet MS",system-ui,sans-serif;--body:"Atkinson Hyperlegible",system-ui,-apple-system,sans-serif;color-scheme:light}
-@media (prefers-color-scheme:dark){:root{--paper:#121A2C;--grid:#1A2440;--card:#1A2338;--ink:#E9EEFB;--muted:#9DABCB;--line:#33415F;--good:#4BD09A;--goodbg:#163A2E;--bad:#F58A82;--badbg:#3F1E1E;--pt:color-mix(in srgb,var(--pc) 45%,#fff);color-scheme:dark}}
+@media (prefers-color-scheme:dark){:root{--paper:#121A2C;--grid:#1A2440;--card:#1A2338;--ink:#E9EEFB;--muted:#9DABCB;--line:#33415F;--good:#4BD09A;--goodbg:#163A2E;--bad:#F58A82;--badbg:#3F1E1E;--now:#8D99B5;--pt:color-mix(in srgb,var(--pc) 45%,#fff);color-scheme:dark}}
 *{box-sizing:border-box}[hidden]{display:none!important}
 body{margin:0;min-height:100dvh;background:var(--paper);background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:28px 28px;color:var(--ink);font:17px/1.45 var(--body);-webkit-text-size-adjust:100%;
  padding:calc(16px + env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) 40px max(16px,env(safe-area-inset-left,0px))}
@@ -33,7 +33,7 @@ p{margin:0}button{font:inherit;color:inherit;cursor:pointer;border:0;background:
 .sub small,.unit small{color:var(--muted);font-size:.9rem}
 .m{grid-column:1/-1;height:7px;border-radius:9px;background:var(--line);overflow:hidden;margin-top:9px}.m i{display:block;height:100%;background:var(--pt);border-radius:9px}
 .units{display:grid;gap:10px;margin-top:16px}.unit{background:var(--card);border:2px solid var(--line);border-radius:16px;padding:13px 16px;text-align:left;display:grid;grid-template-columns:1fr auto;gap:0 12px;width:100%}.unit small{align-self:center}
-.prog{flex:1;display:flex;gap:4px}.prog i{flex:1;height:9px;border-radius:9px;background:var(--line)}.prog i.ok{background:var(--good)}.prog i.no{background:var(--bad)}.prog i.now{background:var(--pt)}
+.prog{flex:1;display:flex;gap:4px}.prog i{flex:1;height:9px;border-radius:9px;background:var(--line)}.prog i.ok{background:var(--good)}.prog i.no{background:var(--bad)}.prog i.now{background:var(--now)}
 .card{background:var(--card);border:2px solid var(--line);border-radius:20px;padding:20px}
 .tag{color:var(--pt);font-weight:700;font-size:.92rem;margin-bottom:8px}.q{font:700 1.35rem/1.35 var(--body);overflow-wrap:break-word;white-space:pre-line}.q.big{font:800 2.2rem/1.15 var(--display)}
 .q sup{font-size:.68em;line-height:0}.mat{display:inline-grid;grid-template-columns:auto auto;gap:2px 16px;padding:4px 12px;border:solid currentColor;border-width:0 2px;border-radius:9px;vertical-align:middle;text-align:right;margin:4px}
@@ -62,14 +62,17 @@ S.forEach(s=>s.units.forEach(u=>u.items.forEach(i=>{i.s=s;i.u=u;i.k=`${s.id}.${u
 const fmt=t=>esc(t).replace(/\[\[([^\]]+)\], \[([^\]]+)\]\]( \(rows listed in order\))?/g,(m,a,b)=>`<span class="mat">${(a+', '+b).split(', ').map(x=>`<span>${x}</span>`).join('')}</span>`).replace(/\^\(([^)]*)\)/g,'<sup>$1</sup>').replace(/\^([−-]?\w+(?:\.\d+)?)/g,'<sup>$1</sup>');
 
 /* ---------- progress: item key -> [box 0-5, due day, seen, right] ---------- */
-const KEY='college.v1',GAP=[1,1,3,7,16,35];
+/* Which player this is: /college?p=<player id>. Gregory keeps the original save, everyone else gets their own. Same rule in worker.js. */
+const PID=new URLSearchParams(location.search).get('p')||'';let WHO='';try{WHO=((JSON.parse(localStorage.getItem('mathclimb.v1'))||{}).players||[]).find(p=>p.id===PID).name}catch(e){}
+const API='/college/api/state?p='+encodeURIComponent(PID);
+const KEY=/^gregory$/i.test(WHO.trim())?'college.v1':'college.v1:'+PID,GAP=[1,1,3,7,16,35];
 const today=()=>{const d=new Date();return Math.round(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/864e5)};
 let DB={v:1,items:{},days:{}},t=null;
 const merge=o=>{if(!o)return;for(const k in o.items||{})if(!DB.items[k]||o.items[k][2]>DB.items[k][2])DB.items[k]=o.items[k];for(const k in o.days||{})DB.days[k]=Math.max(DB.days[k]||0,o.days[k])};
 try{merge(JSON.parse(localStorage.getItem(KEY)))}catch(e){}
 function note(h){$('#note').hidden=!h;$('#note').innerHTML=h||''}
 /* keepalive only when leaving: browsers cap its total size, and a long session would hit the cap and drop saves */
-async function push(leaving){clearTimeout(t);t=null;try{const r=await fetch('/college/api/state',{method:'PUT',headers:{'content-type':'application/json'},body:JSON.stringify(DB),keepalive:leaving===true&&JSON.stringify(DB).length<60000});await r.text();
+async function push(leaving){clearTimeout(t);t=null;try{const r=await fetch(API,{method:'PUT',headers:{'content-type':'application/json'},body:JSON.stringify(DB),keepalive:leaving===true&&JSON.stringify(DB).length<60000});await r.text();
   if(r.status===401){note('You were signed out. Your progress is safe on this device. <button id="re">Sign in again</button>');$('#re').onclick=()=>location.reload()}else note('')}catch(e){}}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(DB))}catch(e){}clearTimeout(t);t=setTimeout(push,900)}
 addEventListener('pagehide',()=>{if(t)push(true)});document.addEventListener('visibilitychange',()=>{if(document.hidden&&t)push(true)});
@@ -119,11 +122,11 @@ const BACK='<svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>',X='<svg v
 const tint=c=>document.documentElement.style.setProperty('--pc',c||'#1F5FA8');
 let R=null;window.scrollTo(0,0);
 function home(){R=null;hush();tint();const d=today(),n=streak(),done=DB.days[d]||0,mon=d-((d+3)%7);
-  V.innerHTML=`<div class="top"><a class="ico" href="/" aria-label="Back to the kids' app">${BACK}</a><h1>College mode</h1><span class="sp"></span><button class="btn ghost" id="out" style="white-space:nowrap;font-size:1rem;padding:8px 14px">Sign out</button></div>
-  <button class="mix" id="mix"><span><b>Daily mix</b><small>Two from each subject, about 8 minutes</small></span><span class="n">${n} day${n===1?'':'s'}<small>${done?done+' answered today':'streak'}</small></span></button>
+  V.innerHTML=`<div class="top"><a class="ico" href="/" aria-label="Back to Brain Climb">${BACK}</a><h1>${WHO?esc(WHO)+"'s college":'College mode'}</h1></div>
+  <button class="mix" id="mix"><span><b>Daily mix</b><small>Two from each subject, about 10 minutes</small></span><span class="n">${n} day${n===1?'':'s'}<small>${done?done+' answered today':'streak'}</small></span></button>
   <div class="week" aria-label="This week">${[0,1,2,3,4,5,6].map(k=>`<i class="${DB.days[mon+k]?'on':''}"></i>`).join('')}<span>This week</span></div>
   <div class="subs">${S.map((s,k)=>{const a=all(s),w=known(a),du=dueN(a);return`<button class="sub" data-k="${k}" style="--pc:${s.c}"><span class="g" aria-hidden="true">${s.ic}</span><h3>${s.n}</h3><small>${du?du+' to review':w?`${w} of ${a.length} learned`:`${s.units.length} units`}</small><span class="m"><i style="width:${w/a.length*100}%"></i></span></button>`}).join('')}</div>`;
-  $('#mix').onclick=()=>start('Daily mix',mixItems,home);$('#out').onclick=async()=>{await push();try{await fetch('/college/logout',{method:'POST'})}catch(e){}location.href='/'};
+  $('#mix').onclick=()=>start('Daily mix',mixItems,home);
   document.querySelectorAll('.sub').forEach(b=>b.onclick=()=>subject(S[+b.dataset.k]));scrollTo(0,0)}
 function subject(s){R=null;hush();tint(s.c);const du=dueN(all(s));
   V.innerHTML=`<div class="top"><button class="ico" id="bk" aria-label="Back">${BACK}</button><h1>${s.n}</h1></div>${du?`<button class="btn" id="rv">Review ${du} due</button>`:''}
@@ -156,6 +159,6 @@ function end(){const ok=R.res.filter(Boolean).length,b=R.back,nm=R.name,get=R.ge
 addEventListener('keydown',e=>{if(e.metaKey||e.ctrlKey||e.altKey||!R||!R.cur||R.cur.done||R.cur.q.kind!=='mc')return;const b=document.querySelector(`.opt[data-k="${+e.key-1}"]`);if(b)b.click()});
 window.__college={S,build,grade,choose,DB,mark}; /* used by the tests */
 home();
-fetch('/college/api/state',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(o=>{if(o){const atHome=!!$('#mix'),sv=(o.data||{}).items||{};merge(o.data);if(Object.keys(DB.items).some(k=>!sv[k]||sv[k][2]<DB.items[k][2]))push();try{localStorage.setItem(KEY,JSON.stringify(DB))}catch(e){}if(atHome)home()}}).catch(()=>{});
+fetch(API,{cache:'no-store'}).then(r=>r.ok?r.json():null).then(o=>{if(o){const atHome=!!$('#mix'),sv=(o.data||{}).items||{};merge(o.data);if(Object.keys(DB.items).some(k=>!sv[k]||sv[k][2]<DB.items[k][2]))push();try{localStorage.setItem(KEY,JSON.stringify(DB))}catch(e){}if(atHome)home()}}).catch(()=>{});
 })();
 </script></body></html>

@@ -408,8 +408,9 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--pc);outline-off
     <p style="text-align:center;margin-top:18px"><button class="link" id="editBtn">Edit players</button></p>
     <div class="grown">
       <span class="glabel">For grown-ups</span>
-      <div class="vrow"><a class="btn ghost" href="/college" style="text-decoration:none">🎓 College mode</a></div>
-      <p class="hint" style="margin:0 0 8px">Needs the parent code. Separate from the kids' stars and streaks.</p>
+      <span style="font-weight:700">🎓 College mode</span>
+      <div class="vrow" id="colWho"></div>
+      <p class="hint" style="margin:0 0 8px">Adds a College world to that player's page. Each player's progress is their own.</p>
       <label for="voiceSel" style="font-weight:700">Reading voice</label>
       <div class="vrow"><select id="voiceSel"></select><button class="btn ghost" id="voiceTest" type="button">Test</button></div>
       <p class="hint" id="voiceNote"></p>
@@ -436,6 +437,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--pc);outline-off
         <p class="hint">Earlier skills still show up as review. If they slip, the app moves back down on its own.</p></div>
       <div><span class="t" style="font-weight:700;display:block;margin-bottom:8px">Color</span><div class="seg" id="colorSeg"></div></div>
       <label class="check"><input type="checkbox" id="pread" checked> Read questions out loud</label>
+      <label class="check"><input type="checkbox" id="pcol"> College mode (for grown-ups)</label>
       <div class="toolrow" style="justify-content:flex-start;margin:0"><button class="btn" type="submit">Add player</button></div>
     </form>
   </section>
@@ -476,6 +478,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--pc);outline-off
       <button class="worldbtn" id="wWords"><span class="wi">📖</span><h3>Words</h3><small id="wWordsSub"></small></button>
       <button class="worldbtn" id="wEs"><span class="wi">🌎</span><h3>Español</h3><small id="wEsSub"></small></button>
       <button class="worldbtn" id="wGeo"><span class="wi">🗺️</span><h3>Places</h3><small id="wGeoSub"></small></button>
+      <button class="worldbtn" id="wCol" style="display:none"><span class="wi">🎓</span><h3>College</h3><small>Seven subjects</small></button>
     </div>
   </section>
 
@@ -1337,6 +1340,8 @@ function setColor(c){document.documentElement.style.setProperty('--pc',c||COLORS
 
 /* ---------- home ---------- */
 let editing=false,pendingDel=null;
+/* College mode, per player. Saved as college_<id>: +time on, -time off. Gregory starts with it on. */
+const colOn=p=>{const v=DB['college_'+p.id];return v?v>0:/^gregory$/i.test(p.name.trim())};
 function renderHome(){
   setColor(COLORS[0]);const box=$('#players');box.innerHTML='';
   $('#emptyNote').hidden=DB.players.length>0;
@@ -1348,6 +1353,8 @@ function renderHome(){
   });
   const a=document.createElement('button');a.className='pcard add';a.textContent='+ Add player';a.onclick=()=>go('add');box.appendChild(a);
   $('#editBtn').textContent=editing?'Done editing':'Edit players';$('#editBtn').hidden=!DB.players.length;
+  $('#colWho').innerHTML=DB.players.map(p=>`<label class="check" style="margin-right:12px"><input type="checkbox" data-id="${esc(p.id)}" ${colOn(p)?'checked':''}> ${esc(p.name)}</label>`).join('');
+  document.querySelectorAll('#colWho input').forEach(c=>c.onchange=()=>{DB['college_'+c.dataset.id]=c.checked?Date.now():-Date.now();save()});
   renderVoicePicker();$('#sndChk').checked=DB.sound!==false;
   {const S=voiceScript(),n=S.filter(x=>VR[x.k]).length;$('#myVoiceChk').checked=DB.myVoice===true;$('#myVoiceChk').disabled=!n;
    $('#myVoiceBtn').textContent=n?`Your voice: ${n} of ${S.length} lines`:'Record your voice'}
@@ -1363,7 +1370,7 @@ function esc(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','
 /* ---------- add player ---------- */
 let addGrade='K',addColor=COLORS[0];
 function renderAdd(){
-  $('#pname').value='';addColor=COLORS[DB.players.length%COLORS.length];addGrade='K';setColor(addColor);
+  $('#pname').value='';$('#pcol').checked=false;addColor=COLORS[DB.players.length%COLORS.length];addGrade='K';setColor(addColor);
   const gs=$('#gradeSeg');gs.innerHTML='';GRADES.forEach(([g,l])=>{const b=document.createElement('button');b.type='button';b.textContent=g==='K'?'Pre-K / K':l+' grade';b.setAttribute('aria-pressed',g===addGrade);b.onclick=()=>{addGrade=g;[...gs.children].forEach(c=>c.setAttribute('aria-pressed',c===b))};gs.appendChild(b)});
   const cs=$('#colorSeg');cs.innerHTML='';COLORS.forEach(c=>{const b=document.createElement('button');b.type='button';b.className='sw';b.style.background=c;b.setAttribute('aria-label','Color');b.setAttribute('aria-pressed',c===addColor);b.onclick=()=>{addColor=c;setColor(c);[...cs.children].forEach(x=>x.setAttribute('aria-pressed',x===b))};cs.appendChild(b)});
   setTimeout(()=>{try{$('#pname').focus()}catch(e){}},50);
@@ -1372,7 +1379,7 @@ $('#addForm').addEventListener('submit',e=>{
   e.preventDefault();const name=$('#pname').value.trim();if(!name)return;
   const p={id:Date.now().toString(36),name,color:addColor,read:$('#pread').checked,stars:0,sk:{},v:4};
   const start=SK.findIndex(s=>s.g===addGrade);for(let i=0;i<start;i++)st(p,SK[i].id).m=true;
-  DB.players.push(p);save();P=p;go('world');
+  DB.players.push(p);if($('#pcol').checked)DB['college_'+p.id]=Date.now();save();P=p;go('world');
 });
 
 /* ---------- map ---------- */
@@ -1740,12 +1747,14 @@ function renderWorld(){
   $('#wMathSub').textContent=mf>=0?SK[mf].n:'All done!';
   $('#wWordsSub').textContent=!P.wstart?'Tap to start':wf>=0?SK[wf].n:'All done!';
   const sf=frontier(P,ALLS);$('#wEsSub').textContent=!P.sstart?'Tap to start':P.sstart==='off'?'Off. Tap to turn on':sf>=0?SK[sf].n:'All done!';
+  $('#wCol').style.display=colOn(P)?'':'none';
   const gf=frontier(P,ALLG);$('#wGeoSub').textContent=!P.geo?'States and countries':gf>=0?SK[gf].n:'All done!';
   if(!HDONE.has(P.id)){HDONE.add(P.id);importHabla().then(()=>{if(!$('#world').hidden){$('#wStars').textContent=P.stars||0;renderWorld()}})}
 }
 const clean=t=>String(t).replace(/[¿¡…?!.,]/g,'').trim();
 $('#wMath').onclick=()=>{setWorld('math');go('map')};
 $('#wEs').onclick=()=>{const go2=()=>{setWorld('es');go('map')};if(!P.sstart)askEsLevel(()=>esOn()?go2():renderWorld());else if(!esOn())askEsLevel(()=>esOn()?go2():renderWorld());else go2()};
+$('#wCol').onclick=()=>{location.href='/college?p='+encodeURIComponent(P.id)};
 $('#wGeo').onclick=()=>{setWorld('geo');go('map')};
 $('#wWords').onclick=()=>ensureWords(()=>{setWorld('words');go('map')});
 $('#pathBtn').onclick=()=>ensureWords(()=>{const go2=()=>{const pools=[ALLM];if(P.wstart&&P.wstart!=='off')pools.push(ALLW);if(esOn())pools.push(ALLS);if(P.geoOn)pools.push(ALLG);startRound([].concat(...pools),'Daily Path',{path:true,n:10,pools});if(esOn())loadESRec()};if(!P.sstart)askEsLevel(go2);else go2()});

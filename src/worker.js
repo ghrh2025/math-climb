@@ -32,6 +32,8 @@ function mergeState(kind, a, b) {
   /* gone: ids of removed or combined players, so an old copy on another device can't bring them back */
   const gone = [...new Set([...(a.gone || []), ...(b.gone || [])])];
   const out = { ...a, ...b, gone, players: (a.players || []).filter(x => !gone.includes(x.id)) };
+  /* college_<id>: +time = on, -time = off; the latest choice wins */
+  for (const k of Object.keys(a)) if (k.startsWith('college_') && Math.abs(a[k]) > Math.abs(out[k] || 0)) out[k] = a[k];
   for (const q of (b.players || [])) {
     if (gone.includes(q.id)) continue;
     const i = out.players.findIndex(x => x.id === q.id || x.name === q.name);
@@ -56,9 +58,8 @@ async function syncRoute(request, env, app) {
   }
   return new Response('method not allowed', { status: 405 });
 }
-// ---- College mode (/college): a second lock behind the family passcode, for the parent only. Signs out after 12 hours. ----
-// The parent code is chosen in the app (family passcode + new code), stored only as a salted HMAC in D1 (kv row "college_auth"). Same form resets it.
-// 8 misses in a row lock it for 5 minutes. Progress is its own kv row ("college"), never mixed with the kids'.
+// ---- College mode (/college?p=<player id>): opens from the profile of any player who has it turned on. Behind the family passcode, no second code. ----
+// Progress is one kv row per player ("college:<id>"), never mixed with the kids'. Gregory's is the original row, "college". Same rule in college.html.
 const J = (o, status = 200, h = {}) => new Response(JSON.stringify(o), { status, headers: { 'content-type': 'application/json', 'cache-control': 'no-store', ...h } });
 async function kvGet(env, app) { const row = await env.DB.prepare('SELECT data FROM kv WHERE app = ?').bind(app).first(); return row ? JSON.parse(row.data) : null; }
 async function kvPut(env, app, o) {
@@ -73,55 +74,24 @@ function mergeCollege(a, b) {
   for (const [k, v] of Object.entries(obj(b.days))) days[k] = Math.max(days[k] || 0, Number(v) || 0);
   return { v: 1, items, days };
 }
-async function collegeRoute(request, env, path) {
+async function collegeRoute(request, env, path, url) {
   if (!env.DB) return new Response('no db', { status: 500 });
-  const auth = await kvGet(env, 'college_auth') || {};
-  const sign = exp => hmac(env.SESSION_SECRET, 'college:' + exp + ':' + auth.h);
-  const post = request.method === 'POST';
-  if (post && path === '/college/logout') return J({ ok: true }, 200, { 'set-cookie': 'college_auth=; Max-Age=0; Path=/college; HttpOnly; Secure; SameSite=Lax' });
-  if (post && (path === '/college/login' || path === '/college/setup')) {
-    if ((auth.until || 0) > Date.now()) return J({ error: 'Too many tries. Wait 5 minutes, then try again.' }, 429);
-    let b = {}; try { b = obj(await request.json()); } catch {}
-    const code = String(b.code || '').trim(), setup = path === '/college/setup';
-    if (setup && code.length < 4) return J({ error: 'Use at least 4 characters for the parent code.' }, 400);
-    if (setup && same(await hmac('cmp', code), await hmac('cmp', env.PASSCODE))) return J({ error: 'Pick something different from the family passcode.' }, 400);
-    const ok = setup ? same(await hmac('cmp', String(b.family || '')), await hmac('cmp', env.PASSCODE))
-      : !!auth.h && same(auth.h, await hmac(env.SESSION_SECRET, 'code:' + auth.salt + ':' + code));
-    if (!ok) {
-      auth.fails = (auth.fails || 0) + 1; if (auth.fails >= 8) { auth.fails = 0; auth.until = Date.now() + 300000; }
-      await kvPut(env, 'college_auth', auth); await new Promise(r => setTimeout(r, 600));
-      return J({ error: setup ? 'That is not the family passcode.' : 'Not quite, try again.' }, 401);
-    }
-    if (setup) { auth.salt = crypto.randomUUID(); auth.h = await hmac(env.SESSION_SECRET, 'code:' + auth.salt + ':' + code); }
-    if (setup || auth.fails) { auth.fails = 0; auth.until = 0; await kvPut(env, 'college_auth', auth); }
-    const exp = String(Date.now() + 12 * 3600000);
-    return J({ ok: true }, 200, { 'set-cookie': `college_auth=${exp}.${await sign(exp)}; Max-Age=43200; Path=/college; HttpOnly; Secure; SameSite=Lax` });
-  }
-  const m = /(?:^|;\s*)college_auth=(\d+)\.([0-9a-f]+)/.exec(request.headers.get('cookie') || '');
-  const inside = !!auth.h && !!m && Number(m[1]) > Date.now() && same(m[2], await sign(m[1]));
-  if (!inside) {
-    if (request.method === 'GET' && (path === '/college' || path === '/college/')) return new Response(COLLEGE_LOGIN(!auth.h), { status: 401, headers: { 'content-type': 'text/html;charset=utf-8', 'cache-control': 'no-store' } });
-    return new Response('Unauthorized', { status: 401 });
-  }
+  const pid = url.searchParams.get('p') || '';
   if (path === '/college/api/state') {
-    if (request.method === 'GET') return J({ data: await kvGet(env, 'college') });
+    const who = obj(await kvGet(env, 'mathclimb')), pl = (who.players || []).find(x => x.id === pid);
+    if (!pl) return J({ error: 'unknown player' }, 404);
+    const key = /^gregory$/i.test(String(pl.name).trim()) ? 'college' : 'college:' + pid;
+    if (request.method === 'GET') return J({ data: await kvGet(env, key) });
     if (request.method !== 'PUT') return new Response('method not allowed', { status: 405 });
     const text = await request.text(); if (text.length > 900000) return new Response('too large', { status: 413 });
     let inc; try { inc = JSON.parse(text); } catch { return new Response('bad json', { status: 400 }); }
-    const merged = mergeCollege(await kvGet(env, 'college'), inc); await kvPut(env, 'college', merged); return J({ data: merged });
+    const merged = mergeCollege(await kvGet(env, key), inc); await kvPut(env, key, merged); return J({ data: merged });
   }
-  const res = await env.ASSETS.fetch(new Request(new URL(path === '/college/' ? '/college' : path, request.url), { headers: request.headers }));
+  const page = path === '/college' || path === '/college/';
+  if (page && !pid) return Response.redirect(url.origin + '/', 302);
+  const res = await env.ASSETS.fetch(new Request(new URL(page ? '/college' : path, request.url), { headers: request.headers }));
   const out = new Response(res.body, res); out.headers.set('cache-control', 'no-store'); return out;
 }
-const COLLEGE_LOGIN = first => `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>College mode</title><meta name="apple-mobile-web-app-capable" content="yes">
-<style>:root{color-scheme:light dark}body{font-family:system-ui;background:light-dark(#EEF4FB,#121A2C);color:light-dark(#1B2547,#E9EEFB);display:flex;min-height:100vh;align-items:center;justify-content:center;margin:0}
-form{background:light-dark(#fff,#1A2338);padding:28px;border-radius:18px;border:2px solid light-dark(#C6D3E7,#2D3A58);width:min(360px,calc(100vw - 32px));box-sizing:border-box}form[hidden]{display:none}h2{margin:0 0 6px}p{margin:0 0 8px;line-height:1.4}
-label{display:block;font-weight:700;margin-top:12px}input,button{font:inherit;font-size:18px;padding:12px;width:100%;box-sizing:border-box;margin-top:6px;border-radius:12px;border:2px solid light-dark(#C6D3E7,#2D3A58)}
-button{background:#1F5FA8;color:#fff;border:0;font-weight:700;margin-top:14px;cursor:pointer}.e{color:light-dark(#B0322A,#F07A72);min-height:1.3em;margin:8px 0 0}.l{background:none;color:inherit;font-size:15px;font-weight:400;text-decoration:underline;margin-top:4px;padding:8px}a{display:block;text-align:center;color:inherit;font-size:15px;margin-top:4px}</style></head><body>
-<form id="a"${first ? ' hidden' : ''}><h2>College mode</h2><p>Parent sign in</p><label for="c">Parent code</label><input id="c" type="password" autocomplete="current-password"><p class="e" role="alert"></p><button>Sign in</button><button type="button" class="l" id="fg">Forgot the parent code?</button><a href="/">Back to Brain Climb</a></form>
-<form id="b"${first ? '' : ' hidden'}><h2>${first ? 'Set your parent code' : 'New parent code'}</h2><p>This keeps the kids out of college mode.</p><label for="f">Family passcode</label><input id="f" type="password" autocomplete="off"><label for="n">New parent code</label><input id="n" type="password" autocomplete="new-password"><p class="e" role="alert"></p><button>Save and open</button><a href="/">Back to Brain Climb</a></form>
-<script>const $=i=>document.getElementById(i);async function go(form,url,body){const e=form.querySelector('.e');e.textContent='';try{const r=await fetch(url,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body)});if(r.ok)return location.reload();e.textContent=(await r.json()).error||'Something went wrong.'}catch(x){e.textContent='No connection. Try again.'}}
-$('a').onsubmit=e=>{e.preventDefault();go($('a'),'/college/login',{code:$('c').value})};$('b').onsubmit=e=>{e.preventDefault();go($('b'),'/college/setup',{family:$('f').value,code:$('n').value})};$('fg').onclick=()=>{$('a').hidden=true;$('b').hidden=false};</script></body></html>`;
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
@@ -141,7 +111,7 @@ export default {
     if (['/icon-180.png', '/icon-512.png', '/icon.svg', '/manifest.webmanifest'].includes(url.pathname)) return env.ASSETS.fetch(request);
     if (await authed(request, env)) {
       let path = url.pathname; try { path = decodeURIComponent(path); } catch {}
-      if (/^\/+college/i.test(path)) return collegeRoute(request, env, path);
+      if (/^\/+college/i.test(path)) return collegeRoute(request, env, path, url);
       if (url.pathname === '/api/sync') return syncRoute(request, env, 'mathclimb');
       if (url.pathname === '/api/habla') { /* read-only: Habla's stars and finished topics, imported once per kid into the Español world */
         if (!env.HABLA_DB) return new Response(JSON.stringify({ data: null }), { headers: { 'content-type': 'application/json' } });
