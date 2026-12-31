@@ -86,12 +86,24 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--pc);outline-off
 .setrow .subj{font-weight:700;font-size:1rem;color:var(--ink);text-decoration:none;border:2px solid var(--line);border-radius:12px;padding:9px 14px}.setrow .rm{color:var(--bad);font-weight:700;padding:10px 4px;text-decoration:underline}
 .brand p{color:var(--muted);margin:4px 0 0;font-size:1.1rem}
 .players{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:14px}
+@media (max-width:480px){.players{grid-template-columns:1fr 1fr;gap:12px}.players .pcard.add{font-size:1.1rem}}
 .pcard{position:relative;text-align:left;background:var(--card);border:2px solid var(--line);border-radius:22px;padding:16px;display:flex;gap:14px;align-items:center;box-shadow:0 5px 0 var(--line);min-width:0}
 .pcard:active{transform:translateY(3px);box-shadow:0 2px 0 var(--line)}
 .avatar{width:58px;height:58px;border-radius:50%;flex:none;display:grid;place-items:center;font-family:var(--display);font-weight:800;font-size:1.9rem;color:#fff}
 .pcard .meta{min-width:0}
 .pcard h2{font-size:1.6rem}
 .pcard small{display:block;color:var(--muted);font-size:.9rem;margin-top:2px;overflow-wrap:anywhere}
+.pcard.day{flex-direction:column;text-align:center;gap:8px;padding:18px 12px 14px;border-style:dashed;box-shadow:none}
+.pcard.day .avatar{width:92px;height:92px;font-size:2.6rem;position:relative;border:5px solid var(--line);box-sizing:border-box}.pcard.day .avatar.hasbud{font-size:3rem!important}
+.pcard.day h2{font-size:1.5rem;overflow-wrap:anywhere}.pcard.day .st{font-weight:700;color:var(--muted)}
+.pcard.day.done{background:color-mix(in srgb,var(--good) 24%,var(--card));border:2px solid var(--good);box-shadow:0 5px 0 color-mix(in srgb,var(--good) 65%,#000)}
+.pcard.day.done .avatar{border-color:var(--good)}.pcard.day.done .st{color:var(--ink)}
+.dck{position:absolute;right:-12px;bottom:-8px;width:40px;height:40px;border-radius:50%;background:var(--good);border:3px solid var(--card);display:grid;place-items:center}
+.dck svg{width:22px;height:22px;fill:none;stroke:#fff;stroke-width:4;stroke-linecap:round;stroke-linejoin:round}
+.today{background:var(--card);border:2px solid var(--line);border-radius:20px;padding:14px 18px;margin-bottom:16px}
+.today div:first-child{display:flex;justify-content:space-between;align-items:baseline;gap:4px 12px;flex-wrap:wrap}.today b{font-family:var(--display);font-size:1.5rem}.today small{color:var(--muted);font-weight:700;font-size:.95rem}
+.today .pips{display:flex;gap:7px;margin-top:10px}.today .pips i{flex:1;height:16px;border-radius:99px;background:var(--line)}.today .pips i.on{background:var(--good)}
+.today.all{background:color-mix(in srgb,var(--good) 24%,var(--card));border-color:var(--good)}
 .pcard.add{border-style:dashed;box-shadow:none;justify-content:center;color:var(--muted);font-family:var(--display);font-weight:700;font-size:1.3rem;min-height:92px}
 .empty{color:var(--muted);margin:0 0 14px}
 .confirm{margin-top:16px;background:var(--badbg);border:2px solid var(--bad);border-radius:16px;padding:14px;display:flex;flex-wrap:wrap;gap:10px;align-items:center}
@@ -415,6 +427,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--pc);outline-off
       <p>Who is playing?</p>
     </header>
     <p class="empty" id="emptyNote" hidden>Add each kid once. Progress saves on this device.</p>
+    <div class="today" id="today" hidden></div>
     <div class="players" id="players"></div>
   </section>
 
@@ -498,7 +511,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--pc);outline-off
   <section id="world" hidden>
     <div class="top">
       <button class="iconbtn" data-go="home" aria-label="Switch player"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
-      <div class="avatar" id="wAv" style="width:46px;height:46px;font-size:1.4rem"></div>
+      <div class="avatar" id="wAv" role="button" tabindex="0" aria-label="Change buddy" style="cursor:pointer;width:46px;height:46px;font-size:1.4rem"></div>
       <h2 id="wName" style="font-size:1.8rem"></h2>
       <span class="sp"></span>
       <button class="stickbtn" id="meBtn" aria-label="My trophies and stickers"><span>🏆</span><span>Me</span></button>
@@ -1384,12 +1397,27 @@ function setColor(c){document.documentElement.style.setProperty('--pc',c||COLORS
 let pendingDel=null;
 /* Level, per player: K-12 or College. Saved as college_<id>: +time = College, -time = K-12. Gregory starts as College. */
 const colOn=p=>{const v=DB['college_'+p.id];return v?v>0:/^gregory$/i.test(p.name.trim())};
+let homeDay=null;
+/* The home page often stays open on the kitchen iPad: pick up what other devices finished, and start fresh at midnight. */
+async function refreshHome(){
+  if(document.hidden||$('#home').hidden)return;let ch=dkey()!==homeDay;
+  try{const res=await fetch('/api/sync',{cache:'no-store'});const d=res.ok?(await res.json()).data:null;
+    if(d){let sv=false;const gone=(DB.gone||[]).concat(d.gone||[]);
+      (d.players||[]).forEach(q=>{if(gone.includes(q.id))return;const i=DB.players.findIndex(x=>x.id===q.id||x.name===q.name);
+        if(i<0){DB.players.push(q);sv=true}else{const o=DB.players[i],a=q.stars||0,b=o.stars||0;if(a>b||a===b&&(q.pathDone||'')>(o.pathDone||'')){DB.players[i]=q;sv=true}}});
+      if(d.fam&&d.fam.last&&(!DB.fam||!DB.fam.last||d.fam.last>DB.fam.last)){DB.fam=d.fam;sv=true}
+      if(sv){save();ch=true}}}catch(e){}
+  if(ch&&!$('#home').hidden)renderHome()}
+setInterval(refreshHome,60000);document.addEventListener('visibilitychange',refreshHome);
 function renderHome(){
   setColor(COLORS[0]);const box=$('#players');box.innerHTML='';
   $('#emptyNote').hidden=DB.players.length>0;
+  /* who has finished today's Daily Path, at a glance */
+  homeDay=dkey();const n=DB.players.length,k=DB.players.filter(p=>p.pathDone===homeDay).length,f=famNow(),T=$('#today');T.hidden=!n;T.classList.toggle('all',n>0&&k===n);
+  T.innerHTML=`<div><b>${k===n?(n===1?'Done for today!':'🎉 Everyone is done today!'):`${k} of ${n} done today`}</b>${f?`<small>🔥 ${f} day family streak</small>`:''}</div><div class="pips" aria-hidden="true">${DB.players.map((_,i)=>`<i class="${i<k?'on':''}"></i>`).join('')}</div>`;
   DB.players.forEach(p=>{
-    const fi=frontier(p,ALLM);const b=document.createElement('button');b.className='pcard';
-    b.innerHTML=`<span class="avatar${p.buddy?' hasbud':''}" style="background:${p.buddy?`color-mix(in srgb, ${p.color} 25%, var(--card))`:p.color}">${p.buddy||esc(p.name[0]||'?').toUpperCase()}</span><span class="meta"><h2>${esc(p.name)}</h2><small>${fi>=0?'Climbing: '+SK[fi].n:'Reached the summit'}</small><small>${masteredCount(p)} of ${SK.length} skills</small></span>`;
+    const done=p.pathDone===homeDay,b=document.createElement('button');b.className='pcard day'+(done?' done':'');
+    b.innerHTML=`<span class="avatar${p.buddy?' hasbud':''}" style="background:${p.buddy?`color-mix(in srgb, ${p.color} 25%, var(--card))`:p.color}">${p.buddy||esc(p.name[0]||'?').toUpperCase()}${done?'<span class="dck"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l5 5L19.5 7"/></svg></span>':''}</span><h2>${esc(p.name)}</h2><span class="st">${done?'Done today':'Not yet'}</span>`;
     b.onclick=()=>{P=p;go('world')};
     box.appendChild(b);
   });
@@ -1426,7 +1454,7 @@ $('#addForm').addEventListener('submit',e=>{
   e.preventDefault();const name=$('#pname').value.trim();if(!name)return;
   const p={id:Date.now().toString(36),name,color:addColor,read:$('#pread').checked,stars:0,sk:{},v:4};
   const start=SK.findIndex(s=>s.g===addGrade);for(let i=0;i<start;i++)st(p,SK[i].id).m=true;
-  DB.players.push(p);if(addLvl==='c')DB['college_'+p.id]=Date.now();save();P=p;go('world');
+  DB.players.push(p);if(addLvl==='c')DB['college_'+p.id]=Date.now();save();P=p;go('world');pickBuddy(()=>renderWorld());
 });
 
 /* ---------- map ---------- */
@@ -1553,7 +1581,7 @@ function pickBuddy(then){
   $('#overBox').innerHTML=`<h2>Pick your buddy!</h2><p>Your buddy cheers you on.</p><div class="budgrid">${BUDDIES.map(([e,n])=>`<button class="budpick" data-e="${e}" aria-label="${n}"><span>${e}</span><small>${n}</small></button>`).join('')}</div>`;
   $('#over').hidden=false;if(P.read)speak('Pick your buddy! Tap an animal.','cheer');
   document.querySelectorAll('.budpick').forEach(b=>b.onclick=()=>{P.buddy=b.dataset.e;P.stickers=P.stickers||[];if(!P.stickers.includes(P.buddy))P.stickers.push(P.buddy);save();sfx('stick');
-    $('#over').hidden=true;if(P.read)speak(`Hi ${P.name}! I'm ${animalName(P.buddy)}. Let's do math!`,'cheer');confetti(innerWidth/2,innerHeight/2,30);then&&then()});
+    $('#over').hidden=true;if(P.read)speak(`Hi ${P.name}! I'm ${animalName(P.buddy)}. Let's climb!`,'cheer');confetti(innerWidth/2,innerHeight/2,30);then&&then()});
 }
 /* Sticker packs: finish one pack to open the next. Gold: a perfect round (or the weekly chest) also turns one sticker gold. */
 const PACKS=[['🐾','Animals',ANIMALS],
@@ -1915,7 +1943,12 @@ function renderGrid(){
 }
 $('#gReset').onclick=()=>{document.querySelectorAll('.k').forEach(k=>{k.classList.remove('on','hl');const l=k.getAttribute('aria-label').split(' times ');k.textContent=`${l[0]}×${l[1]}`});$('#gq').textContent='Push a button';$('#gvis').innerHTML=''};
 
-function landing(){const s=takeCollege(),h=location.hash,pl=h.startsWith('#p=')&&DB.players.find(p=>p.id===decodeURIComponent(h.slice(3)));if(h)history.replaceState(null,'','/');
+/* College players skip the kids' start-up questions, so one added before buddies were asked for gets an animal nobody else has.
+   Picked from the player's id, so every device picks the same one. */
+function giveBuddies(){let ch=false;DB.players.forEach(p=>{if(p.buddy||!colOn(p))return;const used=DB.players.map(x=>x.buddy),free=BUDDIES.filter(b=>!used.includes(b[0])),l=free.length?free:BUDDIES;
+  p.buddy=l[[...p.id].reduce((h,c)=>(h*33^c.charCodeAt(0))>>>0,5381)%l.length][0];p.stickers=p.stickers||[];if(!p.stickers.includes(p.buddy))p.stickers.push(p.buddy);ch=true});if(ch)save()}
+$('#wAv').onclick=()=>pickBuddy(()=>renderWorld());$('#wAv').onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();e.target.click()}};
+function landing(){giveBuddies();const s=takeCollege(),h=location.hash,pl=h.startsWith('#p=')&&DB.players.find(p=>p.id===decodeURIComponent(h.slice(3)));if(h)history.replaceState(null,'','/');
   if(h==='#settings')go('settings');else if(pl){P=pl;go('world');if(s&&s.p===pl)collegeDone(s)}else go('home')}
 landing();
 /* Safari can bring the page back from memory without reloading it */
