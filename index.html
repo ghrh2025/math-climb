@@ -81,7 +81,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--pc);outline-off
 .brand h1{display:flex;align-items:center;gap:14px}.brandicon{width:1.25em;height:1.25em;border-radius:22%;box-shadow:0 3px 0 var(--line);flex:none}
 .brand{position:relative;padding-right:60px}.gear{position:absolute;top:0;right:0}
 .setcard{background:var(--card);border:2px solid var(--line);border-radius:20px;padding:14px 18px;display:grid;gap:10px;margin-bottom:8px}.setcard .hint{margin:0}
-.setrow{display:flex;align-items:center;gap:6px 12px;flex-wrap:wrap;padding:8px 0;border-bottom:1px solid var(--line)}.setrow b{flex:1 1 60px;font-size:1.1rem}.setrow .check{min-height:44px}.setrow .rm{color:var(--bad);font-weight:700;padding:10px 4px;text-decoration:underline}
+.setrow{display:flex;align-items:center;gap:6px 12px;flex-wrap:wrap;padding:8px 0;border-bottom:1px solid var(--line)}.setrow b{flex:1 1 60px;font-size:1.1rem}.setrow .check{min-height:44px}.setrow .subj{font-weight:700;font-size:1rem;color:var(--ink);text-decoration:none;border:2px solid var(--line);border-radius:12px;padding:9px 14px}.setrow .rm{color:var(--bad);font-weight:700;padding:10px 4px;text-decoration:underline}
 .brand p{color:var(--muted);margin:4px 0 0;font-size:1.1rem}
 .players{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:14px}
 .pcard{position:relative;text-align:left;background:var(--card);border:2px solid var(--line);border-radius:22px;padding:16px;display:flex;gap:14px;align-items:center;box-shadow:0 5px 0 var(--line);min-width:0}
@@ -414,7 +414,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--pc);outline-off
     <h3 class="sect">Players</h3>
     <div class="setcard">
       <div id="setPlayers"></div>
-      <p class="hint">College mode adds a College world to that player's page.</p>
+      <p class="hint">College mode adds a College world to that player's page. Tap Subjects to choose what they study and how much of each.</p>
     <div id="confirmDel" class="confirm" hidden>
       <p id="confirmText"></p>
       <button class="btn" id="confirmYes" style="--pc:var(--bad)">Remove</button>
@@ -1369,8 +1369,8 @@ function renderHome(){
 }
 function renderSettings(){
   setColor(COLORS[0]);$('#confirmDel').hidden=true;
-  $('#setPlayers').innerHTML=DB.players.length?DB.players.map(p=>`<div class="setrow"><b>${esc(p.name)}</b><label class="check"><input type="checkbox" data-id="${esc(p.id)}" ${colOn(p)?'checked':''}> College mode</label><button class="rm" type="button" data-id="${esc(p.id)}" aria-label="Remove ${esc(p.name)}">Remove</button></div>`).join(''):'<p class="hint">No players yet.</p>';
-  document.querySelectorAll('#setPlayers input').forEach(c=>c.onchange=()=>{DB['college_'+c.dataset.id]=c.checked?Date.now():-Date.now();save()});
+  $('#setPlayers').innerHTML=DB.players.length?DB.players.map(p=>`<div class="setrow"><b>${esc(p.name)}</b><label class="check"><input type="checkbox" data-id="${esc(p.id)}" ${colOn(p)?'checked':''}> College mode</label><a class="subj" href="/college?p=${encodeURIComponent(p.id)}#subjects" ${colOn(p)?'':'hidden'}>Subjects</a><button class="rm" type="button" data-id="${esc(p.id)}" aria-label="Remove ${esc(p.name)}">Remove</button></div>`).join(''):'<p class="hint">No players yet.</p>';
+  document.querySelectorAll('#setPlayers input').forEach(c=>c.onchange=()=>{DB['college_'+c.dataset.id]=c.checked?Date.now():-Date.now();save();c.closest('.setrow').querySelector('.subj').hidden=!c.checked});
   document.querySelectorAll('#setPlayers .rm').forEach(b=>b.onclick=()=>{const p=DB.players.find(x=>x.id===b.dataset.id);pendingDel=p.id;$('#confirmText').textContent=`Remove ${p.name} and all their progress?`;$('#confirmDel').hidden=false;$('#confirmDel').scrollIntoView({block:'nearest'})});
   renderVoicePicker();$('#sndChk').checked=DB.sound!==false;
   {const S=voiceScript(),n=S.filter(x=>VR[x.k]).length;$('#myVoiceChk').checked=DB.myVoice===true;$('#myVoiceChk').disabled=!n;
@@ -1802,7 +1802,7 @@ function renderGrid(){
 }
 $('#gReset').onclick=()=>{document.querySelectorAll('.k').forEach(k=>{k.classList.remove('on','hl');const l=k.getAttribute('aria-label').split(' times ');k.textContent=`${l[0]}×${l[1]}`});$('#gq').textContent='Push a button';$('#gvis').innerHTML=''};
 
-go('home');
+if(location.hash==='#settings'){history.replaceState(null,'','/');go('settings')}else go('home');
 })();
 </script>
 

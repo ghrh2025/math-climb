@@ -48,7 +48,7 @@ p{margin:0}button{font:inherit;color:inherit;cursor:pointer;border:0;background:
 .miss{display:grid;gap:12px;margin-top:14px}.miss div{border-top:2px solid var(--line);padding-top:12px}.miss p+p{margin-top:4px}
 .note{background:var(--badbg);border:2px solid var(--bad);border-radius:14px;padding:10px 14px;margin-bottom:14px}.note button{text-decoration:underline;font-weight:700;padding:4px}
 .row{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
-.pick{display:grid;gap:12px}.pick fieldset{border:2px solid var(--line);border-radius:18px;background:var(--card);padding:12px 16px;margin:0;min-width:0}.pick label{display:flex;gap:12px;align-items:center;min-height:44px;cursor:pointer}.pick input{width:24px;height:24px;flex:none;accent-color:var(--pc)}.pick .s{font:800 1.2rem var(--display)}.pick .u{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr));gap:0 14px;padding-left:36px}
+.pick{display:grid;gap:12px}.pick fieldset{border:2px solid var(--line);border-radius:18px;background:var(--card);padding:12px 16px;margin:0;min-width:0}.pick label{display:flex;gap:12px;align-items:center;min-height:44px;cursor:pointer}.pick input{width:24px;height:24px;flex:none;accent-color:var(--pc)}.pick .s{font:800 1.2rem var(--display);display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:space-between}.seg{display:flex;border:2px solid var(--line);border-radius:13px;overflow:hidden}.seg button{font:700 1rem var(--body);min-height:44px;padding:0 13px;border-left:2px solid var(--line)}.seg button:first-child{border-left:0}.seg button[aria-pressed=true]{background:var(--pc);color:#fff}.seg button:focus-visible{outline-offset:-4px}.tot{font:800 1.15rem var(--display);margin:10px 0 14px}.pick .u{margin-top:6px}.pick .u{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr));gap:0 14px}
 </style>
 </head>
 <body><main><div class="note" id="note" role="alert" hidden></div><div id="v"></div></main>
@@ -69,10 +69,12 @@ const PID=new URLSearchParams(location.search).get('p')||'';let WHO='';try{WHO=(
 const API='/college/api/state?p='+encodeURIComponent(PID);
 const KEY=/^gregory$/i.test(WHO.trim())?'college.v1':'college.v1:'+PID,GAP=[1,1,3,7,16,35];
 const today=()=>{const d=new Date();return Math.round(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/864e5)};
-let DB={v:1,items:{},days:{},off:{}},t=null;
-const merge=o=>{if(!o)return;for(const k in o.items||{})if(!DB.items[k]||o.items[k][2]>DB.items[k][2])DB.items[k]=o.items[k];for(const k in o.days||{})DB.days[k]=Math.max(DB.days[k]||0,o.days[k]);for(const k in o.off||{})if(Math.abs(o.off[k])>Math.abs(DB.off[k]||0))DB.off[k]=o.off[k]};
+let DB={v:1,items:{},days:{},off:{},w:{}},t=null;
+const merge=o=>{if(!o)return;for(const k in o.items||{})if(!DB.items[k]||o.items[k][2]>DB.items[k][2])DB.items[k]=o.items[k];for(const k in o.days||{})DB.days[k]=Math.max(DB.days[k]||0,o.days[k]);for(const k in o.off||{})if(Math.abs(o.off[k])>Math.abs(DB.off[k]||0))DB.off[k]=o.off[k];for(const k in o.w||{})if(!DB.w[k]||o.w[k][1]>DB.w[k][1])DB.w[k]=o.w[k]};
 /* Subjects and units can be turned off per person. Off ones leave the home page, the daily mix and reviews; their progress is kept. */
 const isOn=id=>!(DB.off[id]>0),unitsOn=s=>s.units.filter(u=>isOn(s.id+'.'+u.id)),SOn=()=>S.filter(s=>isOn(s.id)&&unitsOn(s).length);
+/* Weight: how many questions a subject gives the daily mix. */
+const wt=s=>(DB.w[s.id]||[2])[0],mixN=()=>SOn().reduce((n,s)=>n+Math.min(wt(s),all(s).length),0),mins=n=>{const m=Math.max(1,Math.round(n*.7));return m+(m===1?' minute':' minutes')};
 try{merge(JSON.parse(localStorage.getItem(KEY)))}catch(e){}
 function note(h){$('#note').hidden=!h;$('#note').innerHTML=h||''}
 /* keepalive only when leaving: browsers cap its total size, and a long session would hit the cap and drop saves */
@@ -91,7 +93,9 @@ function streak(){let d=today(),n=0;if(!DB.days[d])d--;while(DB.days[d]){n++;d--
 function choose(items,n){const d=today(),due=shuffle(items.filter(i=>st(i)&&st(i)[1]<=d)).sort((a,b)=>st(a)[0]-st(b)[0]);
   const fresh=items.filter(i=>!st(i));let words=0;const nw=fresh.filter(i=>i.t!=='vocab'||++words<=6),later=shuffle(items.filter(i=>st(i)&&st(i)[1]>d)).sort((a,b)=>st(a)[0]-st(b)[0]);
   return [...new Set([...due,...nw,...later,...fresh])].slice(0,n)}
-function mixItems(){return SOn().flatMap(s=>{const a=all(s),due=a.filter(i=>st(i)&&st(i)[1]<=today()),u=unitsOn(s).find(u=>u.items.some(i=>!st(i)));const x=choose(due,1);return x.concat(choose((u?u.items.filter(i=>!st(i)):a).filter(i=>!x.includes(i)),2-x.length))})}
+/* Each subject gives its weight in questions: about half review (when any is due) and half new. A subject on 1 alternates by chance, so neither crowds out the other. */
+function mixItems(){return SOn().flatMap(s=>{const n=wt(s),a=all(s),due=a.filter(i=>st(i)&&st(i)[1]<=today()),u=unitsOn(s).find(u=>u.items.some(i=>!st(i)));
+  const x=choose(due,n===1?+(Math.random()<.5):n/2),add=l=>x.push(...choose(l.filter(i=>!x.includes(i)),n-x.length));if(u)add(u.items.filter(i=>!st(i)));add(a);return x})}
 /* New words get a card first, three at a time, then their questions. */
 function queue(items){const words=items.filter(i=>i.t==='vocab'&&!st(i)),rest=shuffle(items.filter(i=>!words.includes(i))),q=[];
   for(let k=0;k<words.length;k+=3){const g=words.slice(k,k+3);g.forEach(i=>q.push({teach:true,i}));shuffle(g).forEach(i=>q.push({i}))}
@@ -127,15 +131,22 @@ const tint=c=>document.documentElement.style.setProperty('--pc',c||'#1F5FA8');
 let R=null;window.scrollTo(0,0);
 function home(){R=null;hush();tint();const L=SOn();const d=today(),n=streak(),done=DB.days[d]||0,mon=d-((d+3)%7);
   V.innerHTML=`<div class="top"><a class="ico" href="/" aria-label="Back to Brain Climb">${BACK}</a><h1>${WHO?esc(WHO)+"'s college":'College mode'}</h1><span class="sp"></span><button class="btn ghost" id="ch" style="white-space:nowrap;font-size:1rem;padding:8px 14px">Subjects</button></div>
-  <button class="mix" id="mix"><span><b>Daily mix</b><small>${L.length?`Two from each subject, about ${Math.max(2,Math.round(L.length*1.4))} minutes`:'Turn on a subject to start'}</small></span><span class="n">${n} day${n===1?'':'s'}<small>${done?done+' answered today':'streak'}</small></span></button>
+  <button class="mix" id="mix"><span><b>Daily mix</b><small>${L.length?`${mixN()} question${mixN()===1?'':'s'}, about ${mins(mixN())}`:'Turn on a subject to start'}</small></span><span class="n">${n} day${n===1?'':'s'}<small>${done?done+' answered today':'streak'}</small></span></button>
   <div class="week" aria-label="This week">${[0,1,2,3,4,5,6].map(k=>`<i class="${DB.days[mon+k]?'on':''}"></i>`).join('')}<span>This week</span></div>
   <div class="subs">${L.map((s,k)=>{const a=all(s),w=known(a),du=dueN(a);return`<button class="sub" data-k="${k}" style="--pc:${s.c}"><span class="g" aria-hidden="true">${s.ic}</span><h3>${s.n}</h3><small>${du?du+' to review':w?`${w} of ${a.length} learned`:`${unitsOn(s).length} unit${unitsOn(s).length===1?'':'s'}`}</small><span class="m"><i style="width:${w/a.length*100}%"></i></span></button>`}).join('')}</div>`;
   $('#mix').onclick=()=>L.length?start('Daily mix',mixItems,home):pickSubs();$('#ch').onclick=pickSubs;
   document.querySelectorAll('.sub').forEach(b=>b.onclick=()=>subject(L[+b.dataset.k]));scrollTo(0,0)}
-function pickSubs(){R=null;hush();tint();
-  V.innerHTML=`<div class="top"><button class="ico" id="bk" aria-label="Back">${BACK}</button><h1>Choose subjects</h1></div><p style="margin-bottom:14px">Uncheck anything you don't want. Progress is kept if you turn it back on.</p>
-  <div class="pick">${S.map(s=>`<fieldset style="--pc:${s.c}"><label class="s"><input type="checkbox" data-id="${s.id}" ${isOn(s.id)?'checked':''}>${s.n}</label><div class="u" ${isOn(s.id)?'':'hidden'}>${s.units.map(u=>`<label><input type="checkbox" data-id="${s.id}.${u.id}" ${isOn(s.id+'.'+u.id)?'checked':''}>${esc(u.n)}</label>`).join('')}</div></fieldset>`).join('')}</div><div class="row"><button class="btn" id="dn">Done</button></div>`;
-  $('#bk').onclick=$('#dn').onclick=home;document.querySelectorAll('.pick input').forEach(c=>c.onchange=()=>{DB.off[c.dataset.id]=c.checked?-Date.now():Date.now();save();if(!c.dataset.id.includes('.'))c.closest('fieldset').querySelector('.u').hidden=!c.checked});scrollTo(0,0)}
+/* Reached from the Subjects button here, or from Settings in the main app (#subjects), which is where Back then returns to. */
+let fromSet=location.hash==='#subjects';
+function pickSubs(){R=null;hush();tint();const back=async()=>{if(fromSet){await push();location.href='/#settings'}else home()};
+  const seg=s=>[[0,'Off'],[1,'Less'],[2,'Normal'],[4,'More']].map(([n,l])=>`<button type="button" data-s="${s.id}" data-n="${n}" aria-pressed="${(isOn(s.id)?wt(s):0)===n}">${l}</button>`).join('');
+  V.innerHTML=`<div class="top"><button class="ico" id="bk" aria-label="Back">${BACK}</button><h1>${WHO?esc(WHO)+"'s subjects":'Subjects'}</h1></div><p>Less is 1 question a day, Normal is 2, More is 4. Uncheck any unit you don't want. Progress is always kept.</p><p class="tot" id="tot" aria-live="polite"></p>
+  <div class="pick">${S.map(s=>`<fieldset style="--pc:${s.c}"><div class="s"><span>${s.n}</span><span class="seg" role="group" aria-label="${s.n}">${seg(s)}</span></div><div class="u" ${isOn(s.id)?'':'hidden'}>${s.units.map(u=>`<label><input type="checkbox" data-id="${s.id}.${u.id}" ${isOn(s.id+'.'+u.id)?'checked':''}>${esc(u.n)}</label>`).join('')}</div></fieldset>`).join('')}</div><div class="row"><button class="btn" id="dn">Done</button></div>`;
+  const tot=()=>{const n=mixN();$('#tot').textContent=n?`Daily mix: ${n} question${n===1?'':'s'}, about ${mins(n)}`:'Everything is off. Turn on a subject to get a daily mix.'};tot();
+  $('#bk').onclick=$('#dn').onclick=back;
+  document.querySelectorAll('.pick input').forEach(c=>c.onchange=()=>{DB.off[c.dataset.id]=c.checked?-Date.now():Date.now();save();tot()});
+  document.querySelectorAll('.seg button').forEach(b=>b.onclick=()=>{const id=b.dataset.s,n=+b.dataset.n,t=Date.now();DB.off[id]=n?-t:t;if(n)DB.w[id]=[n,t];save();
+    b.parentNode.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));b.closest('fieldset').querySelector('.u').hidden=!n;tot()});scrollTo(0,0)}
 function subject(s){R=null;hush();tint(s.c);const du=dueN(all(s));
   V.innerHTML=`<div class="top"><button class="ico" id="bk" aria-label="Back">${BACK}</button><h1>${s.n}</h1></div>${du?`<button class="btn" id="rv">Review ${du} due</button>`:''}
   <div class="units">${unitsOn(s).map((u,k)=>{const w=known(u.items),n=u.items.length;return`<button class="unit" data-k="${k}"><h3>${u.n}</h3><small>${w===n?'All learned':w+' of '+n}</small><span class="m"><i style="width:${w/n*100}%"></i></span></button>`}).join('')}</div>`;
@@ -165,8 +176,8 @@ function end(){const ok=R.res.filter(Boolean).length,b=R.back,nm=R.name,get=R.ge
   V.innerHTML=`<div class="card"><h1>${ok} of ${ok+ms.length} right</h1><p class="sub2">${esc(nm)}. ${n} day streak.${ms.length?' The ones below come back tomorrow.':''}</p>${ms.length?`<div class="miss">${ms.map(({q,x})=>`<div><p><strong>${fmt(q.q)}</strong></p><p>${fmt(q.a)} <span class="sub2">(you said ${fmt(x)})</span></p><p class="sub2">${fmt(q.why)}</p></div>`).join('')}</div>`:''}</div><div class="row"><button class="btn" id="dn">Done</button><button class="btn ghost" id="ag">Another round</button></div>`;
   $('#dn').onclick=b;$('#ag').onclick=()=>start(nm,get,b);scrollTo(0,0)}
 addEventListener('keydown',e=>{if(e.metaKey||e.ctrlKey||e.altKey||!R||!R.cur||R.cur.done||R.cur.q.kind!=='mc')return;const b=document.querySelector(`.opt[data-k="${+e.key-1}"]`);if(b)b.click()});
-window.__college={S,build,grade,choose,DB,mark}; /* used by the tests */
-home();
-fetch(API,{cache:'no-store'}).then(r=>r.ok?r.json():null).then(o=>{if(o){const atHome=!!$('#mix'),sv=(o.data||{}).items||{};merge(o.data);if(Object.keys(DB.items).some(k=>!sv[k]||sv[k][2]<DB.items[k][2])||Object.keys(DB.off).some(k=>DB.off[k]!==((o.data||{}).off||{})[k]))push();try{localStorage.setItem(KEY,JSON.stringify(DB))}catch(e){}if(atHome)home()}}).catch(()=>{});
+window.__college={S,build,grade,choose,DB,mark,mixItems}; /* used by the tests */
+if(fromSet)pickSubs();else home();
+fetch(API,{cache:'no-store'}).then(r=>r.ok?r.json():null).then(o=>{if(o){const atHome=!!$('#mix'),atPick=!!$('.pick'),sv=(o.data||{}).items||{};merge(o.data);if(Object.keys(DB.items).some(k=>!sv[k]||sv[k][2]<DB.items[k][2])||Object.keys(DB.off).some(k=>DB.off[k]!==((o.data||{}).off||{})[k])||Object.keys(DB.w).some(k=>DB.w[k][1]!==(((o.data||{}).w||{})[k]||[])[1]))push();try{localStorage.setItem(KEY,JSON.stringify(DB))}catch(e){}if(atHome)home();else if(atPick)pickSubs()}}).catch(()=>{});
 })();
 </script></body></html>
