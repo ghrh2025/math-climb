@@ -270,6 +270,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--pc);outline-off
 .ans.still{animation:none}
 .prog .pd{flex:1;height:14px;border-radius:99px;border:0;padding:0;cursor:pointer;background:var(--line)}
 .prog .pd.ok{background:var(--good)}.prog .pd.no{background:var(--bad)}
+.prog .pd.fx{background:var(--star)}
 .prog .pd:active{transform:scaleY(1.4)}
 .rv{width:100%;margin-top:4px}.rv .ans{min-height:70px}.rvnote{font-weight:700}.rvnote.good{color:var(--good)}
 .lookback{width:100%;display:grid;gap:6px}.lookback small{color:var(--muted);font-weight:700}
@@ -1568,7 +1569,7 @@ function startRound(pool,name,opts){clearTimers();pool=pool||ALL;name=name||'Cli
   if(!P.buddy)return pickBuddy(next);next()}
 function drawProg(){
   const pg=$('#prog');pg.innerHTML='';
-  for(let k=0;k<ROUND;k++){if(k<R.res.length){const b=document.createElement('button');b.className='pd '+(R.res[k]?'ok':'no');b.setAttribute('aria-label',`Look back at question ${k+1}`);b.onclick=()=>review(k);pg.appendChild(b)}else{const d=document.createElement('i');if(k===R.i)d.className='on';pg.appendChild(d)}}
+  for(let k=0;k<ROUND;k++){if(k<R.res.length){const b=document.createElement('button');b.className='pd '+(R.res[k]?'ok':R.hist[k]&&R.hist[k].fixed?'fx':'no');b.setAttribute('aria-label',`Look back at question ${k+1}`);b.onclick=()=>review(k);pg.appendChild(b)}else{const d=document.createElement('i');if(k===R.i)d.className='on';pg.appendChild(d)}}
 }
 function renderAnswers(box,q,onPick){
   box.innerHTML='';const lg=q.opts.some(o=>String(o).length>12);box.classList.toggle('longans',lg);box.style.gridTemplateColumns=lg?'':(q.opts.length===3?'1fr 1fr 1fr':'1fr 1fr');
@@ -1588,10 +1589,29 @@ function freshQ(si,pool){
   return{si,q:SK[si].f()};
 }
 function next(){
-  clearTimers();if(R.i>=ROUND)return endRound();
-  const pool=R.path?R.pools[R.i%R.pools.length]:R.pool;let si=R.stick!=null?R.stick:chooseSkill(P,pool);R.stick=null;let q;if(R.path)({si,q}=freshQ(si,pool));else q=SK[si].f();R.cur={si,q,t0:performance.now(),done:false};
+  clearTimers();
+  if(R.i>=ROUND){ /* the round itself is over: bank it, then each miss comes back once more before the results */
+    if(!R.fix){settle();R.fix=R.hist.filter(h=>!h.ok&&h.q.kind!=='speak').slice(0,5).map(h=>({h,t:0}));R.fixN=R.fix.length;if(R.fixN)return fixIntro()}
+    if(R.fix.length){const f=R.fix.shift(),q=Object.assign({},f.h.q);if(q.opts&&q.opts.length>2)q.opts=shuffle(q.opts.slice());R.cur={si:f.h.si,q,t0:performance.now(),done:false,fix:f};return show()}
+    return endRound()}
+  const pool=R.path?R.pools[R.i%R.pools.length]:R.pool;let si=R.stick!=null?R.stick:chooseSkill(P,pool);const again=R.path&&R.stick==null?dueRedo(pool):null;R.stick=null;let q;
+  if(again&&again.q){si=IDX[again.s];q=again.q}else{if(again)si=IDX[again.s];if(R.path)({si,q}=freshQ(si,pool));else q=SK[si].f()}
+  R.cur={si,q,t0:performance.now(),done:false,again};show();
+}
+/* Math and Words misses come back on a later day's Daily Path, up to 3 a day. Math: same skill, new numbers. Words: the same question. */
+function dueRedo(pool){
+  if(pool!==ALLM&&pool!==ALLW||(R.redoN||0)>=3)return null;const t=dkey();
+  const x=(P.redo||[]).find(x=>x.d<t&&IDX[x.s]!=null&&pool.includes(IDX[x.s])&&!(x.q&&R.hist.some(h=>promptKey(h.q)===promptKey(x.q))));if(x)R.redoN=(R.redoN||0)+1;return x||null}
+function keepRedo(c,ok){
+  if(c.again)P.redo=(P.redo||[]).filter(x=>x!==c.again);
+  if(ok||c.si>=NW)return;const s=SK[c.si].id,q=c.si>=NM?c.q:null,l=(P.redo||[]).filter(x=>x.s!==s||(q&&x.q&&promptKey(x.q)!==promptKey(q)));
+  l.push(q&&JSON.stringify(q).length<8000?{s,d:dkey(),q}:{s,d:dkey()});P.redo=l.slice(-12)}
+function fixIntro(){const n=R.fixN;
+  $('#overBox').innerHTML=`${P.buddy?`<div class="bud hop">${P.buddy}</div>`:''}<h2>Fix your misses</h2><p>${n===1?'One question comes':n+' questions come'} back. Give ${n===1?'it':'them'} another try!</p><button class="btn big pulse" id="fixGo">Let's go</button>`;
+  $('#over').hidden=false;if(P.read||isPre())speak("Let's fix your misses! Tap Let's go.",'cheer');$('#fixGo').onclick=()=>{$('#over').hidden=true;next()}}
+function show(){const {si,q}=R.cur;
   drawProg();
-  $('#skName').textContent=SK[si].n;const qt=$('#qText');qt.textContent=q.q;qt.className='q'+(q.q.length>24?' story':q.q.length>14?' long':'');
+  $('#skName').textContent=R.cur.fix?'Fix your misses':SK[si].n;const qt=$('#qText');qt.textContent=q.q;qt.className='q'+(q.q.length>24?' story':q.q.length>14?' long':'');
   $('#qVis').innerHTML=q.vis||'';$('#fb').innerHTML='';
   const bigSpk=$('#qVis .cic.big');if(bigSpk){bigSpk.setAttribute('role','button');bigSpk.setAttribute('aria-label','Hear it again');bigSpk.style.cursor='pointer';bigSpk.onclick=()=>speak(q.say||q.q)}
   const an=$('#answers');an.classList.remove('nudge');stopRec();
@@ -1636,13 +1656,16 @@ function answer(btn,o){
   const ok=o===c.q.a;const ms=performance.now()-c.t0;
   document.querySelectorAll('#answers button').forEach(b=>{b.disabled=true});document.querySelectorAll('#answers .ans').forEach(b=>{if(b.dataset.v===c.q.a&&ok)b.classList.add('right')});
   const wasDone=frontier(P,R.pool)<0;
-  if(c.q.wk)(c.q.geo?GEO:ES).mark(c.q,ok);if(c.q.map)document.querySelectorAll('#qVis [data-v]').forEach(b=>{b.onclick=null;if(b.dataset.v===c.q.a)b.classList.add('gright')});const ev=record(P,c.si,ok,ms,R.path?poolOf(c.si):R.pool);if(ev)R.ups.push(ev.up);R.res.push(ok);R.hist.push({q:c.q,si:c.si,pick:o,ok});R.i++;drawProg();
+  /* a fix never touches stars, skills or the first-try score */
+  if(!c.fix&&c.q.wk)(c.q.geo?GEO:ES).mark(c.q,ok);if(c.q.map)document.querySelectorAll('#qVis [data-v]').forEach(b=>{b.onclick=null;if(b.dataset.v===c.q.a)b.classList.add('gright')});let ev=null;
+  if(c.fix){if(ok)c.fix.h.fixed=true;else if(++c.fix.t<2)R.fix.push(c.fix)}
+  else{keepRedo(c,ok);ev=record(P,c.si,ok,ms,R.path?poolOf(c.si):R.pool);if(ev)R.ups.push(ev.up);R.res.push(ok);R.hist.push({q:c.q,si:c.si,pick:o,ok});R.i++}drawProg();
   const finished=!wasDone&&frontier(P,R.pool)<0;if(finished)R.finished=true;
   const spoken=(c.q.lab&&c.q.lab[c.q.a])||c.q.a;
   R.after=()=>finished?finishGame(next):ev?celebrate(ev,next):next();
   if(ok){
-    R.streak++;const rc=btn.getBoundingClientRect();confetti(rc.left+rc.width/2,rc.top+rc.height/2,18);sfx('ok');btn.classList.add('popok');
-    const milestone=[3,5,7,10].includes(R.streak);const w=pick(CHEERS);
+    if(!c.fix)R.streak++;const rc=btn.getBoundingClientRect();confetti(rc.left+rc.width/2,rc.top+rc.height/2,18);sfx('ok');btn.classList.add('popok');
+    const milestone=!c.fix&&[3,5,7,10].includes(R.streak);const w=c.fix?pick(['Fixed it!','You fixed it!','Got it this time!']):pick(CHEERS);
     $('#fb').innerHTML=`<span class="yay">${milestone?R.streak+' in a row!':w}</span>`;buddySay(milestone?`${R.streak} in a row!`:w,'hop');
     if(milestone)streakBanner(R.streak);
     if(P.read&&!isES(c.q))speak(milestone?`${R.streak} in a row!`:w,'cheer');if(esAfterText(c.q))setTimeout(()=>playES(esAfterText(c.q)),450);R.tNext=setTimeout(R.after,(milestone?1700:1300)+(esAfterText(c.q)?700:0))}
@@ -1683,16 +1706,20 @@ function finishGame(then){
   if(ng)$('#ngBtn').onclick=()=>{$('#over').hidden=true;startRound(ng.pool,ng.n)};
   $('#keepBtn').onclick=()=>{$('#over').hidden=true;then()};
 }
+/* Bank the finished round (sticker, day, streak) once. Happens before the fixes, so leaving early loses nothing. */
+function settle(){if(R.ended)return;R.ended=true;const ok=R.res.filter(Boolean).length;if(!R.path&&R.pool[0]>=NG)P.geoOn=true;
+  R.got=awardStickers(ok===ROUND?2:1);R.day=markDay(P);if(R.path)P.pathDone=dkey();save()}
+const fixLine=()=>{const m=R.hist.filter(h=>!h.ok).length,k=R.hist.filter(h=>h.fixed).length;return m&&k?`<p class="dayline">🔧 ${k===m?(m===1?'You fixed your miss!':`You fixed all ${m} misses!`):`You fixed ${k} of ${m} misses`}</p>`:''};
 function endRound(quiet){
   if(R.path)return endPath(quiet);
   clearTimers();buddySay('');const ok=R.res.filter(Boolean).length,pool=R.pool,mc=masteredCount(P,pool),mf=frontier(P,pool);
-  if(!R.ended){R.ended=true;if(pool[0]>=NG)P.geoOn=true;R.got=awardStickers(ok===ROUND?2:1);R.day=markDay(P)}
+  settle();
   const hist=mf>=0?st(P,SK[mf].id).h:[];const right=sum(hist.slice(-10));
   const meter=mf>=0?`<div class="meter" aria-label="${right} of last 10 right">${[...Array(10)].map((_,k)=>{const v=hist.slice(-10)[k];return `<i class="${v===1?'ok':v===0?'no':''}"></i>`}).join('')}</div><small>Working on <b>${esc(SK[mf].n)}</b>. Get 9 of 10 right to learn it.</small>`:'<small>Everything here is learned. These rounds keep it sharp.</small>';
   const stick=stickHTML(R.got);
   $('#overBox').innerHTML=`${P.buddy?`<div class="bud dance">${P.buddy}</div>`:''}<h2>${ok===ROUND?'Perfect round!':ok+' star'+(ok===1?'':'s')+'!'}</h2><div class="starrow">${R.res.map(x=>STARSVG(x?'on':'off')).join('')}</div>
     ${stick}
-    ${dayLine(R.day)}
+    ${fixLine()}${dayLine(R.day)}
     ${R.ups.length?`<p>New skill${R.ups.length>1?'s':''}: <b>${R.ups.map(esc).join(', ')}</b></p>`:''}
     <div class="mprog"><b>${esc(R.name)}</b><div class="bar"><i style="width:${mc/pool.length*100}%"></i></div><small>${mc} of ${pool.length} skills learned</small>${meter}</div>
     <div class="lookback"><small>Look back at your answers</small><div class="lbrow">${R.hist.map((h,k)=>`<button class="lb ${h.ok?'ok':'no'}" data-k="${k}" aria-label="Look back at question ${k+1}">${k+1}</button>`).join('')}</div></div>
@@ -1703,7 +1730,7 @@ function endRound(quiet){
   document.querySelectorAll('.lb').forEach(b=>b.onclick=()=>review(+b.dataset.k,()=>endRound(true)));
   $('#againBtn').onclick=()=>{$('#over').hidden=true;startRound(R.pool,R.name)};$('#mapBtn').onclick=()=>{$('#over').hidden=true;go('map')};
 }
-$('#quitBtn').onclick=()=>{stopRec();stopES();clearTimers();try{speechSynthesis.cancel()}catch(e){}$('#over').hidden=true;go(R&&R.path?'world':'map')};
+$('#quitBtn').onclick=()=>{stopRec();stopES();clearTimers();try{speechSynthesis.cancel()}catch(e){}$('#over').hidden=true;if(R&&R.cur&&R.cur.fix){R.fix=[];return endRound()}go(R&&R.path?'world':'map')};
 $('#sayBtn').onclick=()=>{if(R&&R.cur){const q=R.cur.q;if(q.es)playES(q.es);else speak(q.say||q.q)}};
 
 /* ---------- days, streaks, weekly chest, family streak ---------- */
@@ -1788,11 +1815,11 @@ function collegeDone(s){
   $('#over').hidden=false;$('#colOk').onclick=()=>{$('#over').hidden=true;renderWorld()}}
 function endPath(quiet){
   clearTimers();buddySay('');const ok=R.res.filter(Boolean).length;
-  if(!R.ended){R.ended=true;R.got=awardStickers(ok===ROUND?2:1);R.day=markDay(P);P.pathDone=dkey();save()}
+  settle();
   const stick=stickHTML(R.got);
   const f=famNow(),pl=DB.players.length;
   $('#overBox').innerHTML=`${P.buddy?`<div class="bud dance">${P.buddy}</div>`:''}<h2>Path complete!</h2><div class="starrow">${R.res.map(x=>STARSVG(x?'on':'off')).join('')}</div>
-    ${stick}${dayLine(R.day)||`<p class="dayline">${tierOf(P.sd.n)||'🔥'} ${P.sd.n} day streak</p>`}
+    ${stick}${fixLine()}${dayLine(R.day)||`<p class="dayline">${tierOf(P.sd.n)||'🔥'} ${P.sd.n} day streak</p>`}
     ${pl>1?`<p class="dayline">Family streak: ${f} day${f===1?'':'s'}</p>`:''}
     ${R.ups.length?`<p>New skill${R.ups.length>1?'s':''}: <b>${R.ups.map(esc).join(', ')}</b></p>`:''}
     <div class="lookback"><small>Look back at your answers</small><div class="lbrow">${R.hist.map((h,k)=>`<button class="lb ${h.ok?'ok':'no'}" data-k="${k}" aria-label="Look back at question ${k+1}">${k+1}</button>`).join('')}</div></div>
