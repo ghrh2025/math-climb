@@ -414,7 +414,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--pc);outline-off
     <h3 class="sect">Players</h3>
     <div class="setcard">
       <div id="setPlayers"></div>
-      <p class="hint">College mode adds a College world to that player's page. Tap Subjects to choose what they study and how much of each.</p>
+      <p class="hint">College mode adds a College world to that player's page. Their Daily Path becomes their college subjects. Tap Subjects to choose what they study and how much of each.</p>
     <div id="confirmDel" class="confirm" hidden>
       <p id="confirmText"></p>
       <button class="btn" id="confirmYes" style="--pc:var(--bad)">Remove</button>
@@ -1714,9 +1714,9 @@ const tierOf=n=>n>=30?'👑':n>=14?'🌟':n>=7?'⚡':n>=3?'🔥':'';
 /* One finished round or Daily Path makes a day count. A missed day spends an earned freeze; no freeze, the streak starts over. */
 function streakNow(p){const d=p.sd;if(!d||!d.last)return{n:0,today:false};const gap=dnum(dkey())-dnum(d.last);
   if(gap<=0)return{n:d.n,today:true};if(gap===1)return{n:d.n,today:false};return{n:d.fz>=gap-1?d.n:0,today:false}}
-function markDay(p){
-  const today=dkey(),d=p.sd||(p.sd={last:null,n:0,best:0,fz:0,since:0});
-  if(d.last===today)return{n:d.n,isNew:false};
+function markDay(p,today=dkey()){
+  const d=p.sd||(p.sd={last:null,n:0,best:0,fz:0,since:0});
+  if(d.last&&d.last>=today)return{n:d.n,isNew:false};
   const out={isNew:true,saved:0,earned:false,chest:null};
   if(!d.last)d.n=1;else{const gap=dnum(today)-dnum(d.last);
     if(gap===1)d.n++;else{const miss=gap-1;if(d.fz>=miss){d.fz-=miss;d.n++;out.saved=miss}else d.n=1}}
@@ -1728,7 +1728,7 @@ function markDay(p){
   /* family streak: most of the family played today (two missed days in a row ends it) */
   const need=Math.floor(DB.players.length/2)+1,played=DB.players.filter(x=>x.sd&&x.sd.last===today).length;
   const f=DB.fam||(DB.fam={last:null,n:0});
-  if(played>=need&&f.last!==today){f.n=(f.last&&dnum(today)-dnum(f.last)<=2)?f.n+1:1;f.last=today}
+  if(played>=need&&(!f.last||f.last<today)){f.n=(f.last&&dnum(today)-dnum(f.last)<=2)?f.n+1:1;f.last=today}
   save();return out}
 function famNow(){const f=DB.fam;if(!f||!f.last)return 0;return dnum(dkey())-dnum(f.last)<=2?f.n:0}
 function dayLine(day){if(!day||!day.isNew)return '';
@@ -1756,7 +1756,7 @@ function renderWorld(){
   $('#wStreak').innerHTML=`<div class="sbig">${P.buddy||''}${tierOf(s.n)||(s.n?'🔥':'')}</div><div><b>${s.n} day${s.n===1?'':'s'}</b><small>${s.today?'Done for today!':s.n?'Play today to keep your streak.':'Play today to start a streak.'}${d.fz?` · 🧊 ${d.fz} freeze${d.fz>1?'s':''}`:''}</small><div class="wkdots">${dots}<span>${P.wk&&P.wk.chest&&P.wk.s===wkStart(tn)?'🎁 Chest opened!':'🎁 at 5 days'}</span></div></div>`;
   const done=P.pathDone===today;
   $('#pathBtn').className='bigpath'+(done?' done':'');
-  $('#pathBtn').innerHTML=`<span style="font-size:2.2rem">${done?'✅':'⭐'}</span><span>Daily Path<small>${done?'Done! Tap to play again':'10 quick questions, about 8 minutes'}</small></span>`;
+  $('#pathBtn').innerHTML=`<span style="font-size:2.2rem">${done?'✅':'⭐'}</span><span>Daily Path<small>${done?'Done! Tap to play again':colOn(P)?'Your college subjects':'10 quick questions, about 8 minutes'}</small></span>`;
   const f=famNow(),pl=DB.players.length,pt=DB.players.filter(x=>x.sd&&x.sd.last===today).length;
   $('#wFam').textContent=pl>1?`Family streak: ${f} day${f===1?'':'s'} · ${pt} of ${pl} played today`:'';
   const mf=frontier(P,ALLM),wf=frontier(P,ALLW);
@@ -1773,7 +1773,19 @@ $('#wEs').onclick=()=>{const go2=()=>{setWorld('es');go('map')};if(!P.sstart)ask
 $('#wCol').onclick=()=>{location.href='/college?p='+encodeURIComponent(P.id)};
 $('#wGeo').onclick=()=>{setWorld('geo');go('map')};
 $('#wWords').onclick=()=>ensureWords(()=>{setWorld('words');go('map')});
-$('#pathBtn').onclick=()=>ensureWords(()=>{const go2=()=>{const pools=[ALLM];if(P.wstart&&P.wstart!=='off')pools.push(ALLW);if(esOn())pools.push(ALLS);/* Places is always in: questions 4 and 8. The other worlds take turns. */let t=0;const plan=[...Array(10)].map((_,i)=>i===3||i===7?ALLG:pools[t++%pools.length]);P.geoOn=true;startRound([].concat(...pools,ALLG),'Daily Path',{path:true,n:10,pools:plan});if(esOn())loadESRec()};if(!P.sstart)askEsLevel(go2);else go2()});
+/* College players: the Daily Path is their college mix. */
+const kidPath=()=>ensureWords(()=>{const go2=()=>{const pools=[ALLM];if(P.wstart&&P.wstart!=='off')pools.push(ALLW);if(esOn())pools.push(ALLS);/* Places is always in: questions 4 and 8. The other worlds take turns. */let t=0;const plan=[...Array(10)].map((_,i)=>i===3||i===7?ALLG:pools[t++%pools.length]);P.geoOn=true;startRound([].concat(...pools,ALLG),'Daily Path',{path:true,n:10,pools:plan});if(esOn())loadESRec()};if(!P.sstart)askEsLevel(go2);else go2()});
+$('#pathBtn').onclick=()=>{if(colOn(P))location.href='/college?p='+encodeURIComponent(P.id)+'#daily';else kidPath()};
+/* Rounds finished in college mode count here like any other: a star per right answer, a sticker, the day streak and the family streak. */
+function takeCollege(){
+  let l=[];try{l=JSON.parse(localStorage.getItem('climb.done')||'[]');localStorage.removeItem('climb.done')}catch(e){}
+  const was=P;let show=null;
+  l.forEach(x=>{const p=DB.players.find(q=>q.id===x.p);if(!p||!x.n)return;P=p;p.stars=(p.stars||0)+(x.ok||0);
+    const got=awardStickers(x.ok===x.n?2:1),day=markDay(p,x.day);if(x.mix)p.pathDone=x.day;show={p,x,got,day:day.isNew?day:(show&&show.p===p&&show.day)||day}});
+  P=was;if(l.length)save();return show}
+function collegeDone(s){
+  $('#overBox').innerHTML=`${P.buddy?`<div class="bud dance">${P.buddy}</div>`:''}<h2>${s.x.mix?'Path complete!':'Nice work!'}</h2><p>${s.x.ok} of ${s.x.n} right</p>${stickHTML(s.got)}${dayLine(s.day)||`<p class="dayline">${tierOf(P.sd.n)||'🔥'} ${P.sd.n} day streak</p>`}<button class="btn big" id="colOk">Done</button>`;
+  $('#over').hidden=false;$('#colOk').onclick=()=>{$('#over').hidden=true;renderWorld()}}
 function endPath(quiet){
   clearTimers();buddySay('');const ok=R.res.filter(Boolean).length;
   if(!R.ended){R.ended=true;R.got=awardStickers(ok===ROUND?2:1);R.day=markDay(P);P.pathDone=dkey();save()}
@@ -1802,7 +1814,11 @@ function renderGrid(){
 }
 $('#gReset').onclick=()=>{document.querySelectorAll('.k').forEach(k=>{k.classList.remove('on','hl');const l=k.getAttribute('aria-label').split(' times ');k.textContent=`${l[0]}×${l[1]}`});$('#gq').textContent='Push a button';$('#gvis').innerHTML=''};
 
-if(location.hash==='#settings'){history.replaceState(null,'','/');go('settings')}else go('home');
+function landing(){const s=takeCollege(),h=location.hash,pl=h.startsWith('#p=')&&DB.players.find(p=>p.id===decodeURIComponent(h.slice(3)));if(h)history.replaceState(null,'','/');
+  if(h==='#settings')go('settings');else if(pl){P=pl;go('world');if(s&&s.p===pl)collegeDone(s)}else go('home')}
+landing();
+/* Safari can bring the page back from memory without reloading it */
+addEventListener('pageshow',e=>{if(e.persisted&&localStorage.getItem('climb.done'))location.reload()});
 })();
 </script>
 
