@@ -353,6 +353,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--pc);outline-off
 .worlds{display:grid;grid-template-columns:repeat(auto-fit,minmax(105px,1fr));gap:12px;margin:8px 0 18px}
 .worldbtn{background:var(--card);border:2px solid var(--line);border-radius:22px;padding:18px 12px;box-shadow:0 5px 0 var(--line);text-align:center;display:grid;gap:6px;justify-items:center}
 .worldbtn:active{transform:translateY(3px);box-shadow:0 2px 0 var(--line)}
+.worlds.locked .worldbtn:not(#wCol){opacity:.55;box-shadow:none;border-style:dashed}.bigpath.look{animation:hop .6s ease}
 .worldbtn .wi{font-size:2.6rem;line-height:1}
 .worldbtn h3{font-size:1.5rem}
 .worldbtn small{color:var(--muted);font-size:.85rem}
@@ -487,7 +488,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--pc);outline-off
     <div class="streakcard" id="wStreak"></div>
     <button class="bigpath" id="pathBtn"></button>
     <p class="famline" id="wFam"></p>
-    <h3 class="sect">Or pick a world</h3>
+    <h3 class="sect" id="wHead">Or pick a world</h3>
     <div class="worlds">
       <button class="worldbtn" id="wMath"><span class="wi">🔢</span><h3>Math</h3><small id="wMathSub"></small></button>
       <button class="worldbtn" id="wWords"><span class="wi">📖</span><h3>Words</h3><small id="wWordsSub"></small></button>
@@ -1349,7 +1350,7 @@ $('#vgainTest').onclick=()=>{actx();const k=Object.keys(VR).find(k=>/great job/.
 
 /* ---------- navigation (rec added) ---------- */
 const SECTIONS=['home','settings','add','world','map','play','grid','rec','me'];
-function go(id){SECTIONS.forEach(s=>$('#'+s).hidden=s!==id);$('#buddy').hidden=id!=='play'||!(P&&P.buddy);window.scrollTo(0,0);if(id==='home')renderHome();if(id==='settings')renderSettings();if(id==='map')renderMap();if(id==='world')renderWorld();if(id==='add')renderAdd();if(id==='grid')renderGrid();if(id==='rec')renderRecList();if(id==='me')renderMe()}
+function go(id){if(id==='map'&&P&&worldsLocked(P))id='world';SECTIONS.forEach(s=>$('#'+s).hidden=s!==id);$('#buddy').hidden=id!=='play'||!(P&&P.buddy);window.scrollTo(0,0);if(id==='home')renderHome();if(id==='settings')renderSettings();if(id==='map')renderMap();if(id==='world')renderWorld();if(id==='add')renderAdd();if(id==='grid')renderGrid();if(id==='rec')renderRecList();if(id==='me')renderMe()}
 document.querySelectorAll('[data-go]').forEach(b=>b.addEventListener('click',()=>go(b.dataset.go)));
 function setColor(c){document.documentElement.style.setProperty('--pc',c||COLORS[0]);document.documentElement.style.setProperty('--pcsoft',`color-mix(in srgb, ${c||COLORS[0]} 16%, var(--card))`)}
 
@@ -1784,6 +1785,7 @@ function renderWorld(){
   const done=P.pathDone===today;
   $('#pathBtn').className='bigpath'+(done?' done':'');
   $('#pathBtn').innerHTML=`<span style="font-size:2.2rem">${done?'✅':'⭐'}</span><span>Daily Path<small>${done?'Done! Tap to play again':colOn(P)?'Your college subjects':'10 quick questions, about 8 minutes'}</small></span>`;
+  const lock=worldsLocked(P);$('.worlds').classList.toggle('locked',lock);$('#wHead').textContent=lock?'🔒 Finish your Daily Path to open the worlds':colOn(P)?'Or pick a world':'Worlds are open! Pick one';
   const f=famNow(),pl=DB.players.length,pt=DB.players.filter(x=>x.sd&&x.sd.last===today).length;
   $('#wFam').textContent=pl>1?`Family streak: ${f} day${f===1?'':'s'} · ${pt} of ${pl} played today`:'';
   const mf=frontier(P,ALLM),wf=frontier(P,ALLW);
@@ -1795,6 +1797,10 @@ function renderWorld(){
   if(!HDONE.has(P.id)){HDONE.add(P.id);importHabla().then(()=>{if(!$('#world').hidden){$('#wStars').textContent=P.stars||0;renderWorld()}})}
 }
 const clean=t=>String(t).replace(/[¿¡…?!.,]/g,'').trim();
+/* Kids do the Daily Path first; then the worlds open for the rest of the day. College players are never locked. */
+function worldsLocked(p){return !colOn(p)&&p.pathDone!==dkey()}
+$('.worlds').addEventListener('click',e=>{const b=e.target.closest('.worldbtn');if(!b||!P||!worldsLocked(P))return;e.stopPropagation();e.preventDefault();renderWorld();
+  const d=$('#pathBtn');d.classList.remove('look');void d.offsetWidth;d.classList.add('look');d.scrollIntoView({block:'nearest'});if(P.read||isPre())speak('Finish your Daily Path first. Then the worlds open!','cheer')},true);
 $('#wMath').onclick=()=>{setWorld('math');go('map')};
 $('#wEs').onclick=()=>{const go2=()=>{setWorld('es');go('map')};if(!P.sstart)askEsLevel(()=>esOn()?go2():renderWorld());else if(!esOn())askEsLevel(()=>esOn()?go2():renderWorld());else go2()};
 $('#wCol').onclick=()=>{location.href='/college?p='+encodeURIComponent(P.id)};
