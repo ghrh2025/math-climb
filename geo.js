@@ -98,5 +98,5 @@ const CT=[['na','North America','🌎'],['sa','South America','🌎'],['eu','Eur
 CT.forEach(([k,n,e])=>{const l=wo.filter(u=>u.map===k);MODULES.push({id:'gp'+k,n,gl:e,gr:cnt(l)+' countries',ids:ids('p',l)})});
 CT.forEach(([k,n])=>{const l=wo.filter(u=>u.map===k);MODULES.push({id:'gc'+k,n:n+' Capitals',gl:'★',gr:cnt(l)+' capitals',ids:ids('c',l)})});
 const BANDS={'1':['States','US'],'2':['Capitals','US'],'3':['Countries','world'],'4':['Capitals','world']};
-return{hiMap,others,units:U,items:I,SK,MODULES,BANDS,mark,canMaster,mostDue,sayOf:t=>{const a=Object.keys(I).find(k=>I[k].n===t);return a?sayN(a):t}};
+return{key,hiMap,others,units:U,items:I,SK,MODULES,BANDS,mark,canMaster,mostDue,sayOf:t=>{const a=Object.keys(I).find(k=>I[k].n===t);return a?sayN(a):t}};
 };

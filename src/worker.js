@@ -34,6 +34,8 @@ function mergeState(kind, a, b) {
   const out = { ...a, ...b, gone, players: (a.players || []).filter(x => !gone.includes(x.id)) };
   /* college_<id>: +time = on, -time = off; the latest choice wins */
   for (const k of Object.keys(a)) if (k.startsWith('college_') && Math.abs(a[k]) > Math.abs(out[k] || 0)) out[k] = a[k];
+  /* w_<id>: a K-12 player's subjects and path length; the latest choice wins */
+  for (const k of Object.keys(a)) if (k.startsWith('w_') && a[k] && !(out[k] && out[k].t >= a[k].t)) out[k] = a[k];
   for (const q of (b.players || [])) {
     if (gone.includes(q.id)) continue;
     const i = out.players.findIndex(x => x.id === q.id || x.name === q.name);

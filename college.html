@@ -61,9 +61,9 @@ p{margin:0}button{font:inherit;color:inherit;cursor:pointer;border:0;background:
 const $=s=>document.querySelector(s),V=$('#v'),S=window.COLLEGE;
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
-/* Geography: the same maps and places as the Places world, asked the college way (no teaching cards). */
+/* Places: the same maps and places as the Places world, asked the college way (no teaching cards). */
 const GEO=window.makeGeo&&window.GEODATA?window.makeGeo({pick:a=>a[Math.floor(Math.random()*a.length)],shuffle,pre:()=>false,mem:()=>({}),today:()=>0}):null;
-if(GEO)S.push({id:'ge',n:'Geography',ic:'🌍',c:'#1C7484',units:GEO.MODULES.map(M=>({id:M.id,n:M.id==='gus'?'US states':M.id==='guc'?'State capitals':M.n,items:M.ids.flatMap(id=>GEO.units[id.slice(3)].ids.map(a=>({t:'geo',m:id[1],un:id.slice(3),p:a,id:a})))}))});
+if(GEO)S.push({id:'ge',n:'Places',ic:'🗺️',c:'#1C7484',units:GEO.MODULES.map(M=>({id:M.id,n:M.id==='gus'?'US states':M.id==='guc'?'State capitals':M.n,items:M.ids.flatMap(id=>GEO.units[id.slice(3)].ids.map(a=>({t:'geo',m:id[1],un:id.slice(3),p:a,id:a})))}))});
 const hash=s=>{let h=5381;for(const c of s)h=(h*33^c.codePointAt(0))>>>0;return h.toString(36)};
 S.forEach(s=>s.units.forEach(u=>u.items.forEach(i=>{i.s=s;i.u=u;i.k=`${s.id}.${u.id}.${i.t==='gen'||i.t==='geo'?i.id:hash((i.q||i.f)+'|'+(i.a||i.e))}`})));
 /* math(): exponents become superscripts, [[a, b], [c, d]] becomes a matrix */
@@ -89,12 +89,14 @@ async function push(leaving){clearTimeout(t);t=null;try{const r=await fetch(API,
 function save(){try{localStorage.setItem(KEY,JSON.stringify(DB))}catch(e){}clearTimeout(t);t=setTimeout(push,900)}
 addEventListener('pagehide',()=>{if(t)push(true)});document.addEventListener('visibilitychange',()=>{if(document.hidden&&t)push(true)});
 const st=i=>DB.items[i.k];
-/* Places this player already learned in the Places world start out as learned here too. */
-function fromPlaces(){if(!GEO)return;let g={};try{g=((JSON.parse(localStorage.getItem('mathclimb.v1'))||{}).players||[]).find(p=>p.id===PID).geo||{}}catch(e){}
-  S.find(s=>s.id==='ge').units.forEach(u=>u.items.forEach(i=>{const x=g[i.m+':'+i.p];if(x&&x.s>=2&&!DB.items[i.k]){const b=Math.min(5,x.s);DB.items[i.k]=[b,(x.d||today())+GAP[b],x.s,x.s]}}))}
+/* Places is one record with the Places world (saved on the player there). The newest answer wins, both ways. */
+let PG=null;const lastDay=x=>x[1]-GAP[x[0]];
+function sendPlace(i){const x=st(i);if(!x)return;try{const g=JSON.parse(localStorage.getItem('climb.geo')||'{}');(g[PID]=g[PID]||{})[i.m+':'+i.p]=[x[0],lastDay(x)];localStorage.setItem('climb.geo',JSON.stringify(g))}catch(e){}}
+function fromPlaces(){if(!GEO)return;if(!PG){PG={};try{PG=((JSON.parse(localStorage.getItem('mathclimb.v1'))||{}).players||[]).find(p=>p.id===PID).geo||{}}catch(e){}}
+  S.find(s=>s.id==='ge').units.forEach(u=>u.items.forEach(i=>{const x=PG[i.m+':'+i.p],o=st(i);if(x&&x.t&&x.d&&(!o||x.d>lastDay(o))){const b=x.re?0:Math.min(5,x.s);DB.items[i.k]=[b,x.d+GAP[b],(o?o[2]:0)+1,(o?o[3]:0)+(x.s?1:0)]}else if(o&&(!x||lastDay(o)>(x.d||0)))sendPlace(i)}))}
 function mark(i,ok){const d=today(),o=st(i),x=o?o.slice():[0,d,0,0],due=x[1]<=d;x[2]++;if(ok)x[3]++;
   if(!ok){x[0]=0;x[1]=d+1}else if(due){x[0]=Math.min(5,x[0]+1);x[1]=d+GAP[x[0]]}
-  DB.items[i.k]=x;DB.days[d]=(DB.days[d]||0)+1;save()}
+  DB.items[i.k]=x;DB.days[d]=(DB.days[d]||0)+1;save();if(i.t==='geo')sendPlace(i)}
 const known=a=>a.filter(i=>st(i)&&st(i)[0]>=2).length,dueN=a=>a.filter(i=>st(i)&&st(i)[1]<=today()).length,all=s=>unitsOn(s).flatMap(u=>u.items);
 function streak(){let d=today(),n=0;if(!DB.days[d])d--;while(DB.days[d]){n++;d--}return n}
 
@@ -150,9 +152,9 @@ function home(){R=null;hush();tint();const L=SOn();const d=today(),n=streak(),do
   $('#mix').onclick=()=>L.length?start('Daily mix',mixItems,home):pickSubs();$('#ch').onclick=pickSubs;
   document.querySelectorAll('.sub').forEach(b=>b.onclick=()=>subject(L[+b.dataset.k]));scrollTo(0,0)}
 /* Reached from the Subjects button here, or from Settings in the main app (#subjects), which is where Back then returns to. */
-let fromSet=location.hash==='#subjects',daily=location.hash==='#daily';
+const openS=(/^#s=(\w+)$/.exec(location.hash)||[])[1];let fromSet=location.hash.startsWith('#subjects'),fromWorld=location.hash==='#subjects=world',daily=location.hash==='#daily';
 const toApp=async()=>{await push();location.href='/#p='+encodeURIComponent(PID)};
-function pickSubs(){R=null;hush();tint();const back=async()=>{if(fromSet){await push();location.href='/#settings'}else home()};
+function pickSubs(){R=null;hush();tint();const back=async()=>{if(fromSet&&!fromWorld){await push();location.href='/#settings'}else toApp()};
   const seg=s=>[[0,'Off'],[1,'Less'],[2,'Normal'],[4,'More']].map(([n,l])=>`<button type="button" data-s="${s.id}" data-n="${n}" aria-pressed="${(isOn(s.id)?wt(s):0)===n}">${l}</button>`).join('');
   V.innerHTML=`<div class="top"><button class="ico" id="bk" aria-label="Back">${BACK}</button><h1>${WHO?esc(WHO)+"'s subjects":'Subjects'}</h1></div><p>Less is 1 question a day, Normal is 2, More is 4. Uncheck any unit you don't want. Progress is always kept.</p><p class="tot" id="tot" aria-live="polite"></p>
   <div class="pick">${S.map(s=>`<fieldset style="--pc:${s.c}"><div class="s"><span>${s.n}</span><span class="seg" role="group" aria-label="${s.n}">${seg(s)}</span></div><div class="u" ${isOn(s.id)?'':'hidden'}>${s.units.map(u=>`<label><input type="checkbox" data-id="${s.id}.${u.id}" ${isOn(s.id+'.'+u.id)?'checked':''}>${esc(u.n)}</label>`).join('')}</div></fieldset>`).join('')}</div><div class="row"><button class="btn" id="dn">Done</button></div>`;
@@ -164,7 +166,7 @@ function pickSubs(){R=null;hush();tint();const back=async()=>{if(fromSet){await 
 function subject(s){R=null;hush();tint(s.c);const du=dueN(all(s));
   V.innerHTML=`<div class="top"><button class="ico" id="bk" aria-label="Back">${BACK}</button><h1>${s.n}</h1></div>${du?`<button class="btn" id="rv">Review ${du} due</button>`:''}
   <div class="units">${unitsOn(s).map((u,k)=>{const w=known(u.items),n=u.items.length;return`<button class="unit" data-k="${k}"><h3>${u.n}</h3><small>${w===n?'All learned':w+' of '+n}</small><span class="m"><i style="width:${w/n*100}%"></i></span></button>`}).join('')}</div>`;
-  $('#bk').onclick=home;const me=()=>subject(s);if(du)$('#rv').onclick=()=>start('Review',()=>choose(all(s).filter(i=>st(i)&&st(i)[1]<=today()),10),me);
+  $('#bk').onclick=toApp;const me=()=>subject(s);if(du)$('#rv').onclick=()=>start('Review',()=>choose(all(s).filter(i=>st(i)&&st(i)[1]<=today()),10),me);
   document.querySelectorAll('.unit').forEach(b=>b.onclick=()=>{const u=unitsOn(s)[+b.dataset.k];start(u.n,()=>choose(u.items,10),me)});scrollTo(0,0)}
 function start(name,get,back){const items=get();if(!items.length)return back();R={name,get,back,q:queue(items),n:items.length,p:0,res:[],miss:[]};next()}
 const head=()=>`<div class="top"><button class="ico" id="bk" aria-label="Stop">${X}</button><div class="prog" role="img" aria-label="Question ${Math.min(R.res.length+1,R.n)} of ${R.n}">${Array.from({length:R.n},(_,k)=>`<i class="${k<R.res.length?(R.res[k]?'ok':R.miss.some(m=>m.k===k&&m.fixed)?'fx':'no'):k===R.res.length?'now':''}"></i>`).join('')}</div></div>`;
@@ -199,8 +201,8 @@ function end(){settle();const ok=R.res.filter(Boolean).length,b=R.back,nm=R.name
   $('#dn').onclick=b;$('#ag').onclick=()=>start(nm,get,b);scrollTo(0,0)}
 addEventListener('keydown',e=>{if(e.metaKey||e.ctrlKey||e.altKey||!R||!R.cur||R.cur.done||R.cur.q.kind!=='mc')return;const b=document.querySelector(`.opt[data-k="${+e.key-1}"]`);if(b)b.click()});
 window.__college={S,build,grade,choose,DB,mark,mixItems}; /* used by the tests */
-if(fromSet)pickSubs();else if(daily)V.innerHTML='<p class="sub2">Getting your questions…</p>';else home();
-fetch(API,{cache:'no-store'}).then(r=>r.ok?r.json():null).then(o=>{if(o){const atHome=!!$('#mix'),atPick=!!$('.pick'),sv=(o.data||{}).items||{};merge(o.data);fromPlaces();if(Object.keys(DB.items).some(k=>!sv[k]||sv[k][2]<DB.items[k][2])||Object.keys(DB.off).some(k=>DB.off[k]!==((o.data||{}).off||{})[k])||Object.keys(DB.w).some(k=>DB.w[k][1]!==(((o.data||{}).w||{})[k]||[])[1]))push();try{localStorage.setItem(KEY,JSON.stringify(DB))}catch(e){}if(atHome)home();else if(atPick)pickSubs()}}).catch(()=>{}).then(()=>{if(daily)goDaily()});
+const openSub=S.find(s=>s.id===openS);if(openSub)subject(openSub);else if(fromSet)pickSubs();else if(daily)V.innerHTML='<p class="sub2">Getting your questions…</p>';else home();
+fetch(API,{cache:'no-store'}).then(r=>r.ok?r.json():null).then(o=>{if(o){const atHome=!!$('#mix'),atPick=!!$('.pick'),sv=(o.data||{}).items||{};merge(o.data);fromPlaces();if(Object.keys(DB.items).some(k=>!sv[k]||sv[k][2]<DB.items[k][2])||Object.keys(DB.off).some(k=>DB.off[k]!==((o.data||{}).off||{})[k])||Object.keys(DB.w).some(k=>DB.w[k][1]!==(((o.data||{}).w||{})[k]||[])[1]))push();try{localStorage.setItem(KEY,JSON.stringify(DB))}catch(e){}if(atHome)home();else if(atPick)pickSubs();else if(openSub&&!R&&$('.units'))subject(openSub)}}).catch(()=>{}).then(()=>{if(daily)goDaily()});
 /* From the Daily Path button: straight into the mix, once saved progress has loaded (or after 3 seconds without it). */
 function goDaily(){if(!daily)return;daily=false;history.replaceState(null,'',location.pathname+location.search);SOn().length?start('Daily mix',mixItems,toApp):pickSubs()}
 if(daily)setTimeout(goDaily,3000);

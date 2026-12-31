@@ -65,7 +65,7 @@ function vocabQ(topic){
   /* speak: a word just taught is "listen, then say it"; once she has it right once, she says it from the English */
   else if(fresh)q=repeatQ(w,canPic);
   else q={kind:'speak',w,q:'Say it in Spanish!',a:'__ok',opts:['__ok','__no'],oh:{__ok:'✅',__no:'❌'},lab:{__ok:'said it',__no:'try again'},say:w.en,
-    vis:(canPic?bigPic(w.img):'')+big(w.en)+sub('Sounds like: '+w.hint),es:null,esWrong:clean(w.es),fbEs:w.es};
+    vis:(canPic?bigPic(w.img):'')+big(w.en)+(w.hint?sub('Sounds like: '+w.hint):''),es:null,esWrong:clean(w.es),fbEs:w.es};
   return tag(q,topic,w);
 }
 const repeatQ=(w,pic)=>({kind:'speak',repeat:true,w,q:'Listen, then say it!',a:'__ok',opts:['__ok','__no'],oh:{__ok:'✅',__no:'❌'},lab:{__ok:'said it',__no:'try again'},say:'Listen, then say it!',
@@ -207,6 +207,6 @@ const MODULES=[
  {id:'sg',n:'Go & Do',gl:'🏃',gr:'1–3',ids:['s_transport','s_verbs','s_conj1','s_conj2']},
  {id:'sh',n:'Grammar',gl:'el la',gr:'2',ids:['s_articles','s_qwords']},
  {id:'si',n:'Sentences',gl:'💬',gr:'2–3',ids:['s_phrases','s_translate','s_build']}];
-return{SK,MODULES,D,matchSpeech:null,mark,canMaster};
+return{SK,MODULES,D,vocabQ,matchSpeech:null,mark,canMaster};
 };
 if(typeof module!=='undefined')module.exports=window.makeSpanish;

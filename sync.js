@@ -6,6 +6,7 @@
     if(KIND==='habla'){o={};for(var k in a)o[k]=a[k];for(k in b){if(!o[k]||((b[k]&&b[k].stars)||0)>((o[k]&&o[k].stars)||0))o[k]=b[k];}return o;}
     o={};for(var f in a)o[f]=a[f];for(f in b)o[f]=b[f];
     for(f in a)if(f.indexOf('college_')===0&&Math.abs(a[f])>Math.abs(o[f]||0))o[f]=a[f]; /* latest on/off choice wins */
+    for(f in a)if(f.indexOf('w_')===0&&a[f]&&(!o[f]||a[f].t>o[f].t))o[f]=a[f]; /* a K-12 player's subjects: latest choice wins */
     var gone=(a.gone||[]).concat((b.gone||[]).filter(function(g){return (a.gone||[]).indexOf(g)<0}));o.gone=gone;
     o.players=(a.players||[]).filter(function(x){return gone.indexOf(x.id)<0});
     (b.players||[]).forEach(function(q){if(gone.indexOf(q.id)>=0)return;var i=-1;o.players.forEach(function(x,j){if(x.id===q.id||x.name===q.name)i=j});if(i<0)o.players.push(q);else if((q.stars||0)>=(o.players[i].stars||0))o.players[i]=q;});return o;}
