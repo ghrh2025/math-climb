@@ -76,7 +76,7 @@ const API='/college/api/state?p='+encodeURIComponent(PID);
 const KEY=/^gregory$/i.test(WHO.trim())?'college.v1':'college.v1:'+PID,GAP=[1,1,3,7,16,35];
 const today=()=>{const d=new Date();return Math.round(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/864e5)};
 let DB={v:1,items:{},days:{},off:{},w:{}},t=null;
-const merge=o=>{if(!o)return;for(const k in o.items||{})if(!DB.items[k]||o.items[k][2]>DB.items[k][2])DB.items[k]=o.items[k];for(const k in o.days||{})DB.days[k]=Math.max(DB.days[k]||0,o.days[k]);for(const k in o.off||{})if(Math.abs(o.off[k])>Math.abs(DB.off[k]||0))DB.off[k]=o.off[k];for(const k in o.w||{})if(!DB.w[k]||o.w[k][1]>DB.w[k][1])DB.w[k]=o.w[k]};
+const merge=o=>{if(!o)return;for(const k in o.items||{})if(!DB.items[k]||o.items[k][2]>DB.items[k][2])DB.items[k]=o.items[k];for(const k in o.days||{})DB.days[k]=Math.max(DB.days[k]||0,o.days[k]);for(const k in o.off||{})if(Math.abs(o.off[k])>Math.abs(DB.off[k]||0))DB.off[k]=o.off[k];for(const k in o.w||{})if(!DB.w[k]||o.w[k][1]>DB.w[k][1])DB.w[k]=o.w[k];if(o.pp&&(!DB.pp||o.pp.t>DB.pp.t))DB.pp=o.pp};
 /* Subjects and units can be turned off per person. Off ones leave the home page, the daily mix and reviews; their progress is kept. */
 const isOn=id=>!(DB.off[id]>0),unitsOn=s=>s.units.filter(u=>isOn(s.id+'.'+u.id)),SOn=()=>S.filter(s=>isOn(s.id)&&unitsOn(s).length);
 /* Weight: how many questions a subject gives the daily mix. */
@@ -146,10 +146,10 @@ const tint=c=>document.documentElement.style.setProperty('--pc',c||'#1F5FA8');
 let R=null;window.scrollTo(0,0);
 function home(){R=null;hush();tint();const L=SOn();const d=today(),n=streak(),done=DB.days[d]||0,mon=d-((d+3)%7);
   V.innerHTML=`<div class="top"><a class="ico" href="/#p=${encodeURIComponent(PID)}" aria-label="Back to Brain Climb">${BACK}</a><h1>${WHO?esc(WHO)+"'s college":'College mode'}</h1><span class="sp"></span><button class="btn ghost" id="ch" style="white-space:nowrap;font-size:1rem;padding:8px 14px">Subjects</button></div>
-  <button class="mix" id="mix"><span><b>Daily mix</b><small>${L.length?`${mixN()} question${mixN()===1?'':'s'}, about ${mins(mixN())}`:'Turn on a subject to start'}</small></span><span class="n">${n} day${n===1?'':'s'}<small>${done?done+' answered today':'streak'}</small></span></button>
+  <button class="mix" id="mix"><span><b>${place()?'Keep going':'Daily mix'}</b><small>${place()?`${place().r.length} of ${place().n} done`:L.length?`${mixN()} question${mixN()===1?'':'s'}, about ${mins(mixN())}`:'Turn on a subject to start'}</small></span><span class="n">${n} day${n===1?'':'s'}<small>${done?done+' answered today':'streak'}</small></span></button>
   <div class="week" aria-label="This week">${[0,1,2,3,4,5,6].map(k=>`<i class="${DB.days[mon+k]?'on':''}"></i>`).join('')}<span>This week</span></div>
   <div class="subs">${L.map((s,k)=>{const a=all(s),w=known(a),du=dueN(a);return`<button class="sub" data-k="${k}" style="--pc:${s.c}"><span class="g" aria-hidden="true">${s.ic}</span><h3>${s.n}</h3><small>${du?du+' to review':w?`${w} of ${a.length} learned`:`${unitsOn(s).length} unit${unitsOn(s).length===1?'':'s'}`}</small><span class="m"><i style="width:${w/a.length*100}%"></i></span></button>`}).join('')}</div>`;
-  $('#mix').onclick=()=>L.length?start('Daily mix',mixItems,home):pickSubs();$('#ch').onclick=pickSubs;
+  $('#mix').onclick=()=>L.length?startMix(home):pickSubs();$('#ch').onclick=pickSubs;
   document.querySelectorAll('.sub').forEach(b=>b.onclick=()=>subject(L[+b.dataset.k]));scrollTo(0,0)}
 /* Reached from the Subjects button here, or from Settings in the main app (#subjects), which is where Back then returns to. */
 const openS=(/^#s=(\w+)$/.exec(location.hash)||[])[1];let fromSet=location.hash.startsWith('#subjects'),fromWorld=location.hash==='#subjects=world',daily=location.hash==='#daily';
@@ -185,17 +185,27 @@ function next(){hush();if(R.p>=R.q.length){if(R.fix||!R.miss.length)return end()
     document.querySelectorAll('.keys button').forEach(b=>b.onclick=()=>{const a=n.selectionStart??n.value.length,z=n.selectionEnd??a;n.value=n.value.slice(0,a)+b.textContent+n.value.slice(z);n.focus();n.setSelectionRange(a+1,a+1)})}
   else document.querySelectorAll('.opt').forEach(b=>b.onclick=()=>answer(q.opts[+b.dataset.k],b));
   scrollTo(0,0)}
-function answer(x,btn){const c=R.cur;if(!c||c.done)return;c.done=true;const{i,q}=c,g=grade(q,x,i);if(c.fix)c.fix.fixed=g.ok;else{mark(i,g.ok);if(!g.ok)R.miss.push({i,q,x,k:R.res.length});R.res.push(g.ok)}
+function answer(x,btn){const c=R.cur;if(!c||c.done)return;c.done=true;const{i,q}=c,g=grade(q,x,i);if(c.fix)c.fix.fixed=g.ok;else{mark(i,g.ok);if(!g.ok)R.miss.push({i,q,x,k:R.res.length});R.res.push(g.ok);keepPlace()}
   document.querySelectorAll('.opt').forEach(b=>{b.disabled=true;if(q.opts[+b.dataset.k]===q.a)b.classList.add('right')});if(btn&&!g.ok)btn.classList.add('wrong');
   document.querySelectorAll('#f input,#f button,.keys button').forEach(e=>e.disabled=true);
   $('.prog').children[c.fix?c.fix.k:R.res.length-1].className=g.ok?(c.fix?'fx':'ok'):'no';
   $('#fb').innerHTML=`<div class="why ${g.ok?'ok':'no'}"><b>${g.msg||(g.ok?(c.fix?'Fixed it':'Right'):'Not quite')}</b>${q.kind!=='mc'&&(!g.ok||g.msg)?`<p><strong>${fmt(q.full||q.a)}</strong></p>`:''}<p>${fmt(q.why)}</p><button class="btn" id="nx">${R.p>=R.q.length&&(R.fix||!R.miss.length)?'See results':'Next'}</button></div>`;
   const sp=q.after||q.full||(i.t==='vocab'&&q.play);if(sp&&i.s.lang)say(sp,i.s.lang);
   $('#nx').onclick=next;$('#nx').focus({preventScroll:true});$('#fb').scrollIntoView({block:'nearest'})}
+/* Keep today's place in the Daily Path after every answer, on every device. Maps are redrawn, not stored. */
+function keepPlace(){if(R.name!=='Daily mix')return;DB.pp={t:Date.now(),d:today(),n:R.n,p:R.p,q:R.q.map(c=>[c.i.k,c.teach?1:0]),r:R.res.map(x=>x?1:0).join(''),m:R.miss.map(({i,q,x,k})=>({i:i.k,q:{...q,html:undefined},x,k}))};save()}
+const place=()=>DB.pp&&DB.pp.d===today()&&DB.pp.r?DB.pp:null;
+function startMix(back){const x=place();if(!x)return start('Daily mix',mixItems,back);
+  const by={};S.forEach(s=>s.units.forEach(u=>u.items.forEach(i=>by[i.k]=i)));const q=x.q.map(([k,t])=>({i:by[k],teach:!!t}));
+  if(q.some(c=>!c.i))return start('Daily mix',mixItems,back);
+  const miss=x.m.filter(m=>by[m.i]).map(m=>{const i=by[m.i];return{i,x:m.x,k:m.k,q:{...m.q,html:i.t==='geo'?GEO.hiMap(GEO.units[i.un],i.p):undefined}}});
+  R={name:'Daily mix',get:mixItems,back,q,p:x.p,n:x.n,res:[...x.r].map(c=>c==='1'),miss};next()}
 /* Bank the round once, before the fixes, so leaving early loses nothing. */
-function settle(){if(R.ended)return;R.ended=true;push();const ok=R.res.filter(Boolean).length,ms=R.miss,nm=R.name;
+function settle(){if(R.ended)return;R.ended=true;if(R.name==='Daily mix'){DB.pp={t:Date.now(),d:today()};save()}push();const ok=R.res.filter(Boolean).length,ms=R.miss,nm=R.name;
   /* Tell the main app, so a finished round counts toward the day, stars and family streak there. It reads this when it opens. */
-  try{const K='climb.done',l=JSON.parse(localStorage.getItem(K)||'[]'),d=new Date();l.push({p:PID,day:d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'),ok,n:ok+ms.length,mix:nm==='Daily mix'});localStorage.setItem(K,JSON.stringify(l))}catch(e){}}
+  try{const K='climb.done',l=JSON.parse(localStorage.getItem(K)||'[]'),d=new Date();l.push({p:PID,day:d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'),ok,n:ok+ms.length,mix:nm==='Daily mix'});localStorage.setItem(K,JSON.stringify(l));
+    /* show the finished day on the family's other devices right away, even if this page stays open */
+    if(nm==='Daily mix')fetch('/api/sync',{method:'PUT',keepalive:true,headers:{'content-type':'application/json'},body:JSON.stringify({players:[{id:PID,name:WHO,only:1,pathDone:l[l.length-1].day}]})}).catch(()=>{})}catch(e){}}
 function end(){settle();const ok=R.res.filter(Boolean).length,b=R.back,nm=R.name,get=R.get,ms=R.miss;R=null;
   V.innerHTML=`<div class="card"><h1>${ok} of ${ok+ms.length} right</h1><p class="sub2">${esc(nm)}.${ms.length?' The ones below come back tomorrow.':''}</p>${ms.length?`<div class="miss">${ms.map(({q,x,fixed})=>`<div><p><strong>${fmt(q.q)}</strong></p><p>${fmt(q.a)} <span class="sub2">(you said ${fmt(x)}${fixed?', then fixed it':''})</span></p><p class="sub2">${fmt(q.why)}</p></div>`).join('')}</div>`:''}</div><div class="row"><button class="btn" id="dn">Done</button><button class="btn ghost" id="ag">Another round</button></div>`;
   $('#dn').onclick=b;$('#ag').onclick=()=>start(nm,get,b);scrollTo(0,0)}
@@ -204,7 +214,7 @@ window.__college={S,build,grade,choose,DB,mark,mixItems}; /* used by the tests *
 const openSub=S.find(s=>s.id===openS);if(openSub)subject(openSub);else if(fromSet)pickSubs();else if(daily)V.innerHTML='<p class="sub2">Getting your questions…</p>';else home();
 fetch(API,{cache:'no-store'}).then(r=>r.ok?r.json():null).then(o=>{if(o){const atHome=!!$('#mix'),atPick=!!$('.pick'),sv=(o.data||{}).items||{};merge(o.data);fromPlaces();if(Object.keys(DB.items).some(k=>!sv[k]||sv[k][2]<DB.items[k][2])||Object.keys(DB.off).some(k=>DB.off[k]!==((o.data||{}).off||{})[k])||Object.keys(DB.w).some(k=>DB.w[k][1]!==(((o.data||{}).w||{})[k]||[])[1]))push();try{localStorage.setItem(KEY,JSON.stringify(DB))}catch(e){}if(atHome)home();else if(atPick)pickSubs();else if(openSub&&!R&&$('.units'))subject(openSub)}}).catch(()=>{}).then(()=>{if(daily)goDaily()});
 /* From the Daily Path button: straight into the mix, once saved progress has loaded (or after 3 seconds without it). */
-function goDaily(){if(!daily)return;daily=false;history.replaceState(null,'',location.pathname+location.search);SOn().length?start('Daily mix',mixItems,toApp):pickSubs()}
+function goDaily(){if(!daily)return;daily=false;history.replaceState(null,'',location.pathname+location.search);SOn().length?startMix(toApp):pickSubs()}
 if(daily)setTimeout(goDaily,3000);
 })();
 </script></body></html>

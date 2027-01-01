@@ -1,4 +1,5 @@
 // Passcode gate for Brain Climb. Everything except the Home Screen icons and manifest needs the cookie. Fails closed if secrets are missing.
+import '../merge.js'; // sets globalThis.bcMerge, the same rule the devices use
 const enc = new TextEncoder();
 async function hmac(secret, msg) {
   const key = await crypto.subtle.importKey('raw', enc.encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
@@ -22,41 +23,36 @@ button{background:#2ea44f;color:#fff;border:0;font-weight:700}#e{color:#c0392b;m
 <script>f.onsubmit=async e=>{e.preventDefault();const r=await fetch('/login',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({code:c.value})});
 if(r.ok)location.reload();else{e.textContent='';document.getElementById('e').textContent='Not quite, try again';c.value='';}}</script></body></html>`;
 // ---- cross-device sync: one JSON blob per app in D1, merged so no device can erase another's stars ----
-function mergeState(kind, a, b) {
-  a = a && typeof a === 'object' ? a : {}; b = b && typeof b === 'object' ? b : {};
-  if (kind === 'habla') {
-    const out = { ...a };
-    for (const k of Object.keys(b)) { if (!out[k] || ((b[k] && b[k].stars) || 0) > ((out[k] && out[k].stars) || 0)) out[k] = b[k]; }
-    return out;
+/* Read, merge, write. If another device saved in between, start over from its version, so no save is lost. */
+async function mergeInto(env, app, merge) {
+  for (let i = 0; i < 40; i++) {
+    const row = await env.DB.prepare('SELECT data, updated_at FROM kv WHERE app = ?').bind(app).first();
+    const merged = merge(row ? JSON.parse(row.data) : null), text = JSON.stringify(merged);
+    if (row && row.data === text) return { data: merged, v: row.updated_at };
+    const v = new Date().toISOString() + '#' + crypto.randomUUID().slice(0, 8);
+    const res = row
+      ? await env.DB.prepare('UPDATE kv SET data = ?, updated_at = ? WHERE app = ? AND updated_at IS ?').bind(text, v, app, row.updated_at).run()
+      : await env.DB.prepare('INSERT INTO kv (app, data, updated_at) VALUES (?, ?, ?) ON CONFLICT (app) DO NOTHING').bind(app, text, v).run();
+    if (res.meta.changes) return { data: merged, v };
+    await new Promise(r => setTimeout(r, 10 + Math.random() * 60));
   }
-  /* gone: ids of removed or combined players, so an old copy on another device can't bring them back */
-  const gone = [...new Set([...(a.gone || []), ...(b.gone || [])])];
-  const out = { ...a, ...b, gone, players: (a.players || []).filter(x => !gone.includes(x.id)) };
-  /* college_<id>: +time = on, -time = off; the latest choice wins */
-  for (const k of Object.keys(a)) if (k.startsWith('college_') && Math.abs(a[k]) > Math.abs(out[k] || 0)) out[k] = a[k];
-  /* w_<id>: a K-12 player's subjects and path length; the latest choice wins */
-  for (const k of Object.keys(a)) if (k.startsWith('w_') && a[k] && !(out[k] && out[k].t >= a[k].t)) out[k] = a[k];
-  for (const q of (b.players || [])) {
-    if (gone.includes(q.id)) continue;
-    const i = out.players.findIndex(x => x.id === q.id || x.name === q.name);
-    if (i < 0) out.players.push(q); else if ((q.stars || 0) >= (out.players[i].stars || 0)) out.players[i] = q;
-  }
-  return out;
+  return null;
 }
 async function syncRoute(request, env, app) {
   if (!env.DB) return new Response('no db', { status: 500 });
-  const hdr = { 'content-type': 'application/json', 'cache-control': 'no-store' };
-  const row = await env.DB.prepare('SELECT data FROM kv WHERE app = ?').bind(app).first();
-  const cur = row ? JSON.parse(row.data) : null;
-  if (request.method === 'GET') return new Response(JSON.stringify({ data: cur }), { headers: hdr });
+  const url = new URL(request.url);
+  if (request.method === 'GET') {
+    /* ?v=: the version the device already has; most checks end here with a tiny answer */
+    const row = await env.DB.prepare('SELECT data, updated_at FROM kv WHERE app = ?').bind(app).first();
+    if (row && url.searchParams.get('v') === row.updated_at) return J({ same: true });
+    return J({ data: row ? JSON.parse(row.data) : null, v: row ? row.updated_at : '' });
+  }
   if (request.method === 'PUT') {
     const text = await request.text();
     if (text.length > 900000) return new Response('too large', { status: 413 });
     let inc; try { inc = JSON.parse(text); } catch { return new Response('bad json', { status: 400 }); }
-    const merged = mergeState(app, cur, inc);
-    await env.DB.prepare('INSERT INTO kv (app, data, updated_at) VALUES (?, ?, ?) ON CONFLICT (app) DO UPDATE SET data = excluded.data, updated_at = excluded.updated_at')
-      .bind(app, JSON.stringify(merged), new Date().toISOString()).run();
-    return new Response(JSON.stringify({ data: merged }), { headers: hdr });
+    const out = await mergeInto(env, app, cur => globalThis.bcMerge(cur, inc));
+    return out ? J(out) : J({ error: 'busy' }, 503);
   }
   return new Response('method not allowed', { status: 405 });
 }
@@ -64,10 +60,6 @@ async function syncRoute(request, env, app) {
 // Progress is one kv row per player ("college:<id>"), never mixed with the kids'. Gregory's is the original row, "college". Same rule in college.html.
 const J = (o, status = 200, h = {}) => new Response(JSON.stringify(o), { status, headers: { 'content-type': 'application/json', 'cache-control': 'no-store', ...h } });
 async function kvGet(env, app) { const row = await env.DB.prepare('SELECT data FROM kv WHERE app = ?').bind(app).first(); return row ? JSON.parse(row.data) : null; }
-async function kvPut(env, app, o) {
-  await env.DB.prepare('INSERT INTO kv (app, data, updated_at) VALUES (?, ?, ?) ON CONFLICT (app) DO UPDATE SET data = excluded.data, updated_at = excluded.updated_at')
-    .bind(app, JSON.stringify(o), new Date().toISOString()).run();
-}
 const obj = x => x && typeof x === 'object' && !Array.isArray(x) ? x : {};
 /* items: key -> [box, due day, times seen, times right]; the copy seen more often wins. days: day number -> questions answered. */
 function mergeCollege(a, b) {
@@ -78,7 +70,9 @@ function mergeCollege(a, b) {
   const off = { ...obj(a.off) }; for (const [k, v] of Object.entries(obj(b.off))) if (Number(v) && Math.abs(v) > Math.abs(off[k] || 0)) off[k] = Number(v);
   /* w: subject id -> [questions in the daily mix, time chosen]; the latest choice wins */
   const w = { ...obj(a.w) }; for (const [k, v] of Object.entries(obj(b.w))) if (Array.isArray(v) && [1, 2, 4].includes(v[0]) && Number(v[1]) > (w[k] ? w[k][1] : 0)) w[k] = [v[0], Number(v[1])];
-  return { v: 1, items, days, off, w };
+  /* pp: the place in today's Daily Path; the latest one wins */
+  const pp = obj(b.pp).t > (obj(a.pp).t || 0) ? b.pp : a.pp;
+  return { v: 1, items, days, off, w, ...(pp ? { pp } : {}) };
 }
 async function collegeRoute(request, env, path, url) {
   if (!env.DB) return new Response('no db', { status: 500 });
@@ -91,7 +85,7 @@ async function collegeRoute(request, env, path, url) {
     if (request.method !== 'PUT') return new Response('method not allowed', { status: 405 });
     const text = await request.text(); if (text.length > 900000) return new Response('too large', { status: 413 });
     let inc; try { inc = JSON.parse(text); } catch { return new Response('bad json', { status: 400 }); }
-    const merged = mergeCollege(await kvGet(env, key), inc); await kvPut(env, key, merged); return J({ data: merged });
+    const out = await mergeInto(env, key, cur => mergeCollege(cur, inc)); return out ? J({ data: out.data }) : J({ error: 'busy' }, 503);
   }
   const page = path === '/college' || path === '/college/';
   if (page && !pid) return Response.redirect(url.origin + '/', 302);

@@ -1,32 +1,42 @@
-/* Cross-device sync. Runs before the app. Keeps localStorage and the Cloudflare database in step (higher star count wins per kid). */
+/* Cross-device sync. Runs before the app, after merge.js. Keeps localStorage and the Cloudflare database in step.
+   Only the players that changed here are sent, so a device never pushes an old copy of somebody else. */
 (function(){
-  var me=document.currentScript,K=me.getAttribute('data-key'),KIND=me.getAttribute('data-kind');
+  var me=document.currentScript,K=me.getAttribute('data-key'),U='/api/sync';
   if(!/workers\.dev$/.test(location.hostname)&&location.hostname!=='localhost')return;
-  function merge(a,b){a=a||{};b=b||{};var o;
-    if(KIND==='habla'){o={};for(var k in a)o[k]=a[k];for(k in b){if(!o[k]||((b[k]&&b[k].stars)||0)>((o[k]&&o[k].stars)||0))o[k]=b[k];}return o;}
-    o={};for(var f in a)o[f]=a[f];for(f in b)o[f]=b[f];
-    for(f in a)if(f.indexOf('college_')===0&&Math.abs(a[f])>Math.abs(o[f]||0))o[f]=a[f]; /* latest on/off choice wins */
-    for(f in a)if(f.indexOf('w_')===0&&a[f]&&(!o[f]||a[f].t>o[f].t))o[f]=a[f]; /* a K-12 player's subjects: latest choice wins */
-    var gone=(a.gone||[]).concat((b.gone||[]).filter(function(g){return (a.gone||[]).indexOf(g)<0}));o.gone=gone;
-    o.players=(a.players||[]).filter(function(x){return gone.indexOf(x.id)<0});
-    (b.players||[]).forEach(function(q){if(gone.indexOf(q.id)>=0)return;var i=-1;o.players.forEach(function(x,j){if(x.id===q.id||x.name===q.name)i=j});if(i<0)o.players.push(q);else if((q.stars||0)>=(o.players[i].stars||0))o.players[i]=q;});return o;}
-  var orig=Storage.prototype.setItem,timer=null,ready=false;
-  function push(){clearTimeout(timer);try{fetch('/api/sync',{method:'PUT',body:localStorage.getItem(K)||'{}',keepalive:true,headers:{'content-type':'application/json'}})}catch(e){}}
+  var orig=Storage.prototype.setItem,timer=null,ack={},ackTop='',ver='',sending=false;
+  function read(){try{return JSON.parse(localStorage.getItem(K))}catch(e){return null}}
+  function top(o){var t={};for(var k in o)if(k!=='players')t[k]=o[k];return t}
+  function ackAll(o){ack={};(o&&o.players||[]).forEach(function(p){ack[p.id]=JSON.stringify(p)});ackTop=JSON.stringify(top(o||{}))}
+  function dirty(o){return (o&&o.players||[]).filter(function(p){return ack[p.id]!==JSON.stringify(p)})}
+  function mark(o){orig.call(localStorage,K+'.unsent',JSON.stringify(dirty(o).map(function(p){return p.id})))}
+  /* the saved copy, with players that have nothing unsent replaced by the server's */
+  function combine(srv,loc,unsent){if(!srv)return loc;if(!loc)return srv;
+    var l=top(loc);l.players=(loc.players||[]).filter(function(p){return !unsent||unsent.indexOf(p.id)>=0||!(srv.players||[]).some(function(q){return q.id===p.id||q.name===p.name})});
+    return bcMerge(srv,l)}
+  function later(ms){clearTimeout(timer);timer=setTimeout(push,ms)}
+  async function push(leaving){clearTimeout(timer);timer=null;var o=read();if(!o)return;if(sending&&leaving!==true)return later(400);
+    var d=dirty(o),t=JSON.stringify(top(o));if(!d.length&&t===ackTop)return;
+    var sent=d.map(function(p){return [p.id,JSON.stringify(p)]}),b=top(o);b.players=d;b=JSON.stringify(b);sending=true;
+    /* keepalive only when leaving: browsers refuse keepalive requests over 64 KB */
+    try{var r=await fetch(U,{method:'PUT',body:b,keepalive:leaving===true&&b.length<60000,headers:{'content-type':'application/json'}});
+      if(!r.ok)throw r.status;sent.forEach(function(s){ack[s[0]]=s[1]});ackTop=t;mark(read())}
+    catch(e){if(!timer)later(5000)}
+    sending=false}
+  /* Ask the server for news. Returns the merged family record, or null when nothing changed. */
+  async function pull(){var r=await fetch(U+'?v='+encodeURIComponent(ver),{cache:'no-store'});if(!r.ok)return null;var j=await r.json();if(j.same||!j.data)return null;
+    var loc=read(),un=dirty(loc).map(function(p){return p.id}),m=combine(j.data,loc,un),s=JSON.stringify(m);ver=j.v||'';ackAll(j.data);
+    if(s===JSON.stringify(loc))return null;orig.call(localStorage,K,s);mark(m);if(dirty(m).length)later(300);return m}
   try{
-    var x=new XMLHttpRequest();x.open('GET','/api/sync',false);x.send();
-    if(x.status===200){
-      var srv=JSON.parse(x.responseText).data,loc=null;try{loc=JSON.parse(localStorage.getItem(K))}catch(e){}
-      var m=srv?merge(srv,loc):loc;
-      if(m){orig.call(localStorage,K,JSON.stringify(m));if(!srv||JSON.stringify(m)!==JSON.stringify(srv))setTimeout(push,500);}
-      ready=true;
-    }
+    var x=new XMLHttpRequest();x.open('GET',U,false);x.send();
+    if(x.status===200){var j=JSON.parse(x.responseText),loc=read(),un=null;try{un=JSON.parse(localStorage.getItem(K+'.unsent'))}catch(e){}
+      var m=combine(j.data,loc,un);ver=j.v||'';ackAll(j.data);if(m){orig.call(localStorage,K,JSON.stringify(m));mark(m);later(500)}}
   }catch(e){}
-  if(!ready)return; /* if the server can't be reached, behave like before (local only) */
-  Storage.prototype.setItem=function(k,v){orig.call(this,k,v);if(k===K){clearTimeout(timer);timer=setTimeout(push,1500)}};
+  Storage.prototype.setItem=function(k,v){orig.call(this,k,v);if(k===K&&this===localStorage){try{mark(JSON.parse(v))}catch(e){}later(1000)}};
+  window.bcSync={push:push,pull:pull};
   var hiddenAt=0;
   document.addEventListener('visibilitychange',function(){
-    if(document.hidden){hiddenAt=Date.now();if(timer)push();}
-    else if(hiddenAt&&Date.now()-hiddenAt>600000){location.reload();}
+    if(document.hidden){hiddenAt=Date.now();if(timer)push(true)}
+    else if(hiddenAt&&Date.now()-hiddenAt>600000)location.reload();
   });
-  window.addEventListener('pagehide',function(){if(timer)push()});
+  window.addEventListener('pagehide',function(){if(timer)push(true)});window.addEventListener('online',function(){later(300)});
 })();
