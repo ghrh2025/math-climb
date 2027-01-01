@@ -361,7 +361,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--pc);outline-off
 .wkdots i{width:22px;height:22px;border-radius:50%;background:var(--line);display:inline-block}
 .wkdots i.on{background:var(--good);position:relative}.wkdots i.on::after{content:'✓';position:absolute;inset:0;display:grid;place-items:center;color:#fff;font-weight:800;font-size:14px}
 .wkdots span{font-size:.85rem;color:var(--muted);margin-left:4px}
-.bigpath{width:100%;display:flex;gap:14px;align-items:center;justify-content:center;font-family:var(--display);font-weight:800;font-size:1.8rem;padding:20px;border-radius:24px;background:var(--pc);color:#fff;box-shadow:0 6px 0 color-mix(in srgb,var(--pc) 60%,#000);margin-bottom:6px}
+.bigpath{width:100%;display:flex;gap:14px;align-items:center;justify-content:center;font-family:var(--display);font-weight:800;font-size:1.8rem;padding:20px;border-radius:24px;background:var(--pc);color:#fff;box-shadow:0 6px 0 color-mix(in srgb,var(--pc) 60%,#000);margin-bottom:24px}
 .bigpath small{display:block;font-size:.95rem;font-weight:600;opacity:.9}
 .bigpath:active{transform:translateY(4px);box-shadow:0 2px 0 color-mix(in srgb,var(--pc) 60%,#000)}
 .bigpath.done{background:var(--good)}
@@ -377,7 +377,6 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--pc);outline-off
 .worldhead{display:flex;align-items:center;justify-content:space-between;gap:12px}.worldhead .subj{font-weight:700;border:2px solid var(--line);border-radius:12px;padding:9px 14px;background:var(--card);flex:none}
 .worldbtn h3{font-size:1.5rem}
 .worldbtn small{color:var(--muted);font-size:.85rem}
-.famline{text-align:center;color:var(--muted);font-weight:600;margin:6px 0 20px}
 .dayline{font-weight:700;margin:6px 0}
 .lvls{display:grid;gap:10px;margin:12px 0}
 .lvls .btn{text-align:left}
@@ -519,7 +518,6 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--pc);outline-off
     </div>
     <div class="streakcard" id="wStreak"></div>
     <button class="bigpath" id="pathBtn"></button>
-    <p class="famline" id="wFam"></p>
     <div class="worldhead"><h3 class="sect" id="wHead">Or pick a world</h3><button class="subj" id="wSubs" type="button">Subjects</button></div>
     <div class="worlds">
       <button class="worldbtn" id="wMath"><span class="wi">🔢</span><h3>Math</h3><small id="wMathSub"></small></button>
@@ -1843,8 +1841,6 @@ function renderWorld(){
   $('#pathBtn').className='bigpath'+(done?' done':'');
   $('#pathBtn').innerHTML=`<span style="font-size:2.2rem">${done?'✅':'⭐'}</span><span>Daily Path<small>${done?'Done! Tap to play again':colOn(P)?'Your college subjects':`${pathLen(P)} questions, about ${Math.round(pathLen(P)*.8)} minutes`}</small></span>`;
   const lock=worldsLocked(P);$('.worlds').classList.toggle('locked',lock);$('#wHead').textContent=lock?'🔒 Finish your Daily Path to open the worlds':colOn(P)?'Or pick a subject':'Worlds are open! Pick one';
-  const f=famNow(),pl=DB.players.length,pt=DB.players.filter(x=>x.sd&&x.sd.last===today).length;
-  $('#wFam').textContent=pl>1?`Family streak: ${f} day${f===1?'':'s'} · ${pt} of ${pl} played today`:'';
   const mf=frontier(P,ALLM),wf=frontier(P,ALLW);
   $('#wMathSub').textContent=mf>=0?SK[mf].n:'All done!';
   $('#wWordsSub').textContent=!P.wstart?'Tap to start':wf>=0?SK[wf].n:'All done!';
