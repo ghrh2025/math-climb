@@ -61,7 +61,7 @@ In Toulmin's model, what links the evidence to the claim?|the warrant|the qualif
 "The book is trustworthy because it says it is." Which fallacy?|circular reasoning|false dilemma|appeal to pity|composition|The conclusion is hiding in the premise. This is also called begging the question.
 "All A are B. All C are B. So all C are A." What is wrong?|The middle term is undistributed.|The premises contradict each other.|It affirms the antecedent.|Nothing; it is valid.|Cats and dogs are both animals, which doesn't make cats dogs.
 "If it rains, the game is canceled. The game was canceled, so it rained." What is this?|affirming the consequent|modus ponens|modus tollens|denying the antecedent|The game could have been canceled for another reason.
-Which argument form is always valid?|If P then Q. Not Q. Therefore not P.|If P then Q. Q. Therefore P.|If P then Q. Not P. Therefore not Q.|P or Q. P. Therefore not Q.|This is modus tollens. The last option fails because "or" allows both.
+Which argument form is always valid?|If P then Q. Not Q. Therefore not P.|If P then Q. Q. Therefore P.|If P then Q. Not P. Therefore not Q.|P or Q. P. Therefore not Q.|This is modus tollens. "P or Q. P. Therefore not Q" fails because "or" allows both.
 What makes an argument sound?|It is valid and its premises are true.|It is persuasive to experts.|Its conclusion is true.|It has more than one premise.|Validity is about form. Soundness adds true premises.
 "You smoke too, so your warning about smoking is wrong." Which fallacy?|tu quoque|false cause|equivocation|appeal to tradition|Hypocrisy doesn't make the claim false.
 `)},
@@ -101,7 +101,7 @@ const math={id:'ma',n:'Math',ic:'∑',c:'#1F6FB8',units:[
 What is the domain of ln(x − 3)?|x > 3|x ≥ 3|x > 0|all real numbers|The inside of a log must be strictly positive.
 Which function is its own inverse?|f(x) = 1/x|f(x) = x²|f(x) = 2x|f(x) = x + 1|Apply 1/x twice and you're back at x.
 ln(a) − ln(b) equals|ln(a/b)|ln(a − b)|ln(a)/ln(b)|ln(ab)|Subtracting logs divides the insides.
-What is sin²θ + cos²θ?|1|0|tan²θ|2 sinθ cosθ|The Pythagorean identity. The last option is sin 2θ.
+What is sin²θ + cos²θ?|1|0|tan²θ|2 sinθ cosθ|The Pythagorean identity. 2 sinθ cosθ is sin 2θ.
 Which graph transformation is f(x − 2)?|shift right 2|shift left 2|shift up 2|shift down 2|x has to be 2 larger to give the same output.
 Which is an odd function?|x³ − x|x² + 1|cos x|e^x|Odd means f(−x) = −f(x).
 `)]},
@@ -129,7 +129,7 @@ What is the derivative of tan x?|sec²x|−csc²x|sec x tan x|cot x|Use the quot
 If f′(c) = 0 and f″(c) > 0, then c is a|local minimum|local maximum|inflection point|zero of f|Flat and curving upward: the bottom of a bowl.
 What does the Mean Value Theorem say about a smooth trip averaging 60 mph?|At some instant you went exactly 60.|You never went over 60.|You went 60 most of the time.|Your top speed was 120.|Somewhere the instantaneous rate equals the average rate.
 What is the derivative of x^x for x > 0?|x^x (ln x + 1)|x · x^(x−1)|x^x ln x|x^(x+1)|Take logs first: y = x^x, ln y = x ln x, then differentiate.
-What is d/dx of arctan x?|1/(1 + x²)|1/√(1 − x²)|sec²x|−1/(1 + x²)|The second option is arcsin.
+What is d/dx of arctan x?|1/(1 + x²)|1/√(1 − x²)|sec²x|−1/(1 + x²)|1/√(1 − x²) goes with arcsin.
 `)]},
 {id:'integ',n:'Integrals',items:[...gen({
  poly(){const a=3*r(1,3),b=r(1,8),c=r(1,4);return{q:`∫ from 0 to ${c} of (${a}x² + ${b}) dx`,num:a/3*c**3+b*c,why:`Antiderivative: ${a/3===1?'':a/3}x³ + ${b}x. At ${c} it's ${a/3*c**3+b*c}, at 0 it's 0.`}},
@@ -197,7 +197,7 @@ A fair coin lands heads five times in a row. The chance of heads next is|1/2|1/6
 A and B can happen together. P(A∣B) equals P(B∣A) when|P(A) = P(B)|A and B are independent|always|never|By Bayes. Treating them as equal without that is the prosecutor's fallacy.
 In the Monty Hall problem, switching wins with probability|2/3|1/2|1/3|3/4|Your first pick is wrong 2/3 of the time, and then switching wins.
 Roughly how many people make a shared birthday more likely than not?|23|57|100|183|23 people make 253 pairs.
-The law of large numbers says|the sample mean settles near the true mean as n grows|small samples balance out quickly|the data become normal as n grows|losses are followed by wins|The third option garbles the central limit theorem, which is about the mean, not the data.
+The law of large numbers says|the sample mean settles near the true mean as n grows|small samples balance out quickly|the data become normal as n grows|losses are followed by wins|"The data become normal" garbles the central limit theorem, which is about the mean, not the data.
 `)]},
 {id:'ci',n:'Estimation and intervals',items:[...gen({
  se(){const s=pick([10,12,15,20,24]),k=pick([2,4,5,6,10]);return{q:`A sample of ${k*k} has standard deviation ${s}. What is the standard error of the mean?`,num:s/k,tol:.006,why:`${s} ÷ √${k*k} = ${f(s/k)}.`}},
@@ -205,7 +205,7 @@ The law of large numbers says|the sample mean settles near the true mean as n gr
  need(){const k=pick([2,3,4]),n=pick([100,200,400]);return{q:`A sample of ${n} gives a certain margin of error. How many people do you need to cut it to 1/${k} of that size?`,num:n*k*k,why:`Error shrinks with √n, so you need ${k}² = ${k*k} times as many.`}},
  mid(){const m=r(20,80),e=r(2,9);return{q:`A 95% confidence interval for a mean runs from ${m-e} to ${m+e}. What is the margin of error?`,num:e,why:`Half the width. The sample mean is the center, ${m}.`}}}),
 ...mc(`
-What does "95% confident" mean?|The method captures the true value in 95% of repeated samples.|There's a 95% chance the true mean is in this interval.|95% of the data lie in the interval.|95% of sample means equal the true mean.|The frequentist reading is about the procedure. The second option describes a Bayesian credible interval.
+What does "95% confident" mean?|The method captures the true value in 95% of repeated samples.|There's a 95% chance the true mean is in this interval.|95% of the data lie in the interval.|95% of sample means equal the true mean.|The frequentist reading is about the procedure. A 95% chance for this one interval describes a Bayesian credible interval.
 Raising confidence from 95% to 99% makes the interval|wider|narrower|the same|biased|More certainty costs precision.
 Why divide by n − 1 in the sample variance?|to make it unbiased|to make it larger than the mean|to correct for outliers|to match the normal curve|Deviations from the sample mean run a little small, because the sample mean was fitted to the same data.
 When do you use t instead of z for a mean?|when the population standard deviation is unknown|when the data are skewed|when n is over 30|when the sample is random|t has heavier tails to cover the extra uncertainty from estimating it.
@@ -240,7 +240,7 @@ The children of very tall parents tend to be tall, but less so. This is|regressi
 `)]},
 {id:'design',n:'Study design and traps',items:mc(`
 A treatment wins in every subgroup but loses overall. What is this?|Simpson's paradox|Berkson's paradox|regression to the mean|the ecological fallacy|The groups have different sizes and baselines. The 1973 Berkeley admissions data is a famous case.
-What does random assignment buy you?|balance on confounders, on average|a sample that represents the population|a larger effect|normally distributed data|Random sampling buys the second one. They solve different problems.
+What does random assignment buy you?|balance on confounders, on average|a sample that represents the population|a larger effect|normally distributed data|Random sampling is what makes a sample represent the population. They solve different problems.
 Studying only companies that still exist to learn what makes companies last is|survivorship bias|recall bias|response bias|attrition by design|The failures did many of the same things. You just can't see them.
 Checking an A/B test daily and stopping at the first p < 0.05|inflates the false positive rate|lowers the false positive rate|only affects power|is fine if n is large|Each peek is another chance at a false alarm. Fix n first or use a sequential method.
 Concluding something about individuals from group averages is|the ecological fallacy|the gambler's fallacy|a Type II error|confirmation bias|A state-level correlation can even reverse at the person level.
@@ -478,7 +478,7 @@ Which work is usually called the first picaresque novel?|Lazarillo de Tormes|Don
 "Pedro Páramo" is by|Juan Rulfo|Octavio Paz|Rosario Castellanos|Mariano Azuela|1955. Juan Preciado goes to Comala to look for his father.
 Who wrote "La casa de Bernarda Alba"?|Federico García Lorca|Antonio Buero Vallejo|Lope de Vega|Rafael Alberti|Finished in 1936, shortly before he was killed.
 What is "voseo"?|using vos for the informal "you"|dropping the s at the end of words|pronouncing ll as y|using usted with family|Standard in Argentina and Uruguay and common in Central America: vos tenés.
-"Seseo" means that|casa and caza sound the same|b and v sound the same|ll and y sound the same|final s disappears|It covers Latin America, the Canaries and part of Andalusia. The third one is yeísmo.
+"Seseo" means that|casa and caza sound the same|b and v sound the same|ll and y sound the same|final s disappears|It covers Latin America, the Canaries and part of Andalusia. When ll and y sound the same, that's yeísmo.
 Many Spanish words starting with al-, like almohada and algodón, come from|Arabic|Basque|Greek|Visigothic|Al- is the Arabic article, left from nearly eight centuries of contact.
 Which Chilean poet won the Nobel Prize in 1945?|Gabriela Mistral|Pablo Neruda|Nicanor Parra|Vicente Huidobro|The first Latin American author to win. Neruda won in 1971.
 `)}]};
@@ -617,4 +617,6 @@ Eu ___ (estar) em casa ontem.|estive/estava|Both work. Estava describes the scen
 `)}]};
 
 window.COLLEGE=[english,math,stats,mkt,psy,es,pt];
+/* Shared with accounting.js and more.js, which load after this file. */
+window.COLLEGE_KIT={r,pick,f,lines,mc,type,vocab,gen,sg,neg,C};
 })();

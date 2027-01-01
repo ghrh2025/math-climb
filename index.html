@@ -53,9 +53,9 @@
   --paper:#121A2C; --grid:#1A2440; --card:#1A2338; --ink:#E9EEFB; --muted:#9DABCB; --line:#2D3A58;
   --good:#3CC48D; --goodbg:#163A2E; --bad:#F07A72; --badbg:#3F1E1E; --star:#F5C340; --pcsoft:#22324F; color-scheme:dark}
 /* The page must not be taller than the screen by the status bar and home bar, or iPadOS slides it under the clock and blurs it. */
-:root{--sat:env(safe-area-inset-top,0px);--sab:env(safe-area-inset-bottom,0px);box-sizing:border-box;min-height:100dvh;background-color:var(--paper)}
+:root{--sat:env(safe-area-inset-top,0px);--sab:env(safe-area-inset-bottom,0px);box-sizing:border-box;min-height:100dvh;background-color:var(--paper);background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:28px 28px;}
 body::before{content:'';position:fixed;top:0;left:0;right:0;height:env(safe-area-inset-top,0px);background:var(--paper);z-index:40;pointer-events:none}
-body{background-color:var(--paper);background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:28px 28px;
+body{
   color:var(--ink);font-family:var(--body);font-size:17px;-webkit-tap-highlight-color:transparent;
   padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
 :root{--lead:min(var(--sat),20px)}
@@ -350,7 +350,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--pc);outline-off
 .bigpath{width:100%;display:flex;gap:14px;align-items:center;justify-content:center;font-family:var(--display);font-weight:800;font-size:1.8rem;padding:20px;border-radius:24px;background:var(--pc);color:#fff;box-shadow:0 6px 0 color-mix(in srgb,var(--pc) 60%,#000);margin-bottom:24px}
 .bigpath small{display:block;font-size:.95rem;font-weight:600;opacity:.9}
 .bigpath:active{transform:translateY(4px);box-shadow:0 2px 0 color-mix(in srgb,var(--pc) 60%,#000)}
-.bigpath.done{background:var(--good)}
+.bigpath.done{background:var(--good);box-shadow:0 6px 0 color-mix(in srgb,var(--good) 60%,#000)}.bigpath.done:active{box-shadow:0 2px 0 color-mix(in srgb,var(--good) 60%,#000)}
 .worldbtn .wi{font-size:2rem;line-height:1;flex:none}.worldbtn .gi{width:40px;height:40px;border-radius:11px;color:#fff;display:grid;place-items:center;font:700 1.35rem/1 var(--display);flex:none}
 .worldbtn h3{font-size:1.15rem;min-width:0;overflow-wrap:anywhere}.worldbtn small{display:none}
 .worldhead{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:10px}.worldhead h3{margin:0}
@@ -400,7 +400,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--pc);outline-off
 .gname{font-family:var(--display);font-weight:800;font-size:clamp(1.8rem,7vw,2.8rem);line-height:1.15;text-align:center;margin:6px 0 0}
 .gflag{font-family:system-ui,"Apple Color Emoji","Segoe UI Emoji",sans-serif}
 .gnote{font-weight:600;font-size:.95rem}
-.ans.heard1{border-color:var(--pc);background:var(--pcsoft)}
+.ans.heard1:not(.right):not(.wrong){border-color:var(--pc);background:var(--pcsoft)}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 
@@ -1862,7 +1862,7 @@ const clean=t=>String(t).replace(/[¿¡…?!.,]/g,'').trim();
 /* Kids do the Daily Path first; then the worlds open for the rest of the day. College players are never locked. */
 /* ---------- which worlds a person sees ----------
    K-12: math, words, español, places, plus any college subject added for them. College: the college subjects (Places is shared). */
-const COLSUB=[['en','✒️','English','#8A3FA0'],['ma','∑','Math','#1F6FB8'],['st','σ','Statistics','#0F7A6C'],['mk','📈','Marketing','#B8530F'],['ps','Ψ','Psychology','#A03A6B'],['es','Ñ','Español','#B3261E'],['pt','ã','Português','#1B7A3D'],['ge','🗺️','Places','#1C7484']];
+const COLSUB=[['en','✒️','English','#8A3FA0'],['ma','∑','Math','#1F6FB8'],['st','σ','Statistics','#0F7A6C'],['mk','📈','Marketing','#B8530F'],['ac','📒','Accounting','#4C5FA8'],['ps','Ψ','Psychology','#A03A6B'],['es','Ñ','Español','#B3261E'],['pt','ã','Português','#1B7A3D'],['ge','🗺️','Places','#1C7484']];
 const K12=[['math','Math'],['words','Words'],['es','Español'],['geo','Places']],WT0={math:2,words:2,es:2,geo:1};
 const cfg=p=>DB['w_'+p.id]||{},wtOf=(p,k)=>k==='es'&&p.sstart==='off'?0:((cfg(p).m||{})[k]??WT0[k]);
 const firstGrade=p=>{const i=frontier(p,ALLM);return i<0?13:GR[SK[i].g]};

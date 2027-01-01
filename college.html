@@ -43,6 +43,12 @@ p{margin:0}button{font:inherit;color:inherit;cursor:pointer;border:0;background:
 .opt kbd{font:700 .9rem/1.6 var(--body);color:var(--muted)}.opt.right{border-color:var(--good);background:var(--goodbg)}.opt.wrong{border-color:var(--bad);background:var(--badbg)}.opt:disabled{color:var(--ink);cursor:default}
 @media (hover:none){.opt kbd{display:none}}@media (hover:hover){.opt:not(:disabled):hover,.sub:hover,.unit:hover{border-color:var(--pt)}}
 .typ{display:flex;gap:10px;flex-wrap:wrap}.typ input{flex:1 1 180px;min-width:0;font:700 1.25rem var(--body);padding:11px 14px;border-radius:14px;border:2px solid var(--line);background:var(--card);color:var(--ink)}
+.v{font-family:"STIX Two Text","STIXTwoText","Times New Roman",Georgia,serif;font-style:italic;font-weight:inherit;font-size:1.08em}
+.frac{display:inline-flex;flex-direction:column;text-align:center;vertical-align:middle;line-height:1.2;font-size:.88em;margin:0 .18em}.frac>span{padding:0 .3em}.frac>span:first-child{border-bottom:2px solid currentColor;padding-bottom:.08em}
+.rad{white-space:nowrap}.rad>span{border-top:2px solid currentColor;padding:0 .12em;margin-left:-.06em}
+.intg{display:inline-flex;align-items:center;vertical-align:middle;margin-right:.15em}.intg .S{font-family:"STIX Two Math","Times New Roman",serif;font-weight:400;font-size:1.9em;line-height:1}.lim{display:inline-flex;flex-direction:column;justify-content:space-between;gap:.75em;font-size:.58em;line-height:1}
+.limt{display:inline-flex;flex-direction:column;align-items:center;vertical-align:middle;line-height:1;margin-right:.3em}.limt>span:last-child{font-size:.58em;margin-top:.15em;white-space:nowrap}
+.q sup,.q sub,.why sup,.why sub{line-height:0}
 .keys{display:flex;gap:6px;flex-wrap:wrap}.keys button{min-width:44px;height:44px;border-radius:11px;background:var(--card);border:2px solid var(--line);font-weight:700;font-size:1.1rem}
 .why{margin-top:14px;border-radius:16px;padding:16px 18px;border:2px solid}.why.ok{background:var(--goodbg);border-color:var(--good)}.why.no{background:var(--badbg);border-color:var(--bad)}.why b{font-family:var(--display);font-size:1.2rem;display:block}.why .btn{margin-top:12px}
 .miss{display:grid;gap:12px;margin-top:14px}.miss div{border-top:2px solid var(--line);padding-top:12px}.miss p+p{margin-top:4px}
@@ -55,6 +61,8 @@ p{margin:0}button{font:inherit;color:inherit;cursor:pointer;border:0;background:
 </head>
 <body><main><div class="note" id="note" role="alert" hidden></div><div id="v"></div></main>
 <script src="/college/data.js"></script>
+<script src="/college/accounting.js"></script>
+<script src="/college/more.js"></script>
 <script src="/geo-data.js"></script><script src="/geo.js"></script>
 <script>
 (function(){
@@ -67,7 +75,26 @@ if(GEO)S.push({id:'ge',n:'Places',ic:'🗺️',c:'#1C7484',units:GEO.MODULES.map
 const hash=s=>{let h=5381;for(const c of s)h=(h*33^c.codePointAt(0))>>>0;return h.toString(36)};
 S.forEach(s=>s.units.forEach(u=>u.items.forEach(i=>{i.s=s;i.u=u;i.k=`${s.id}.${u.id}.${i.t==='gen'||i.t==='geo'?i.id:hash((i.q||i.f)+'|'+(i.a||i.e))}`})));
 /* math(): exponents become superscripts, [[a, b], [c, d]] becomes a matrix */
-const fmt=t=>esc(t).replace(/\[\[([^\]]+)\], \[([^\]]+)\]\]( \(rows listed in order\))?/g,(m,a,b)=>`<span class="mat">${(a+', '+b).split(', ').map(x=>`<span>${x}</span>`).join('')}</span>`).replace(/\^\(([^)]*)\)/g,'<sup>$1</sup>').replace(/\^([−-]?\w+(?:\.\d+)?)/g,'<sup>$1</sup>');
+/* Math and Statistics are written as math: stacked fractions, roots, limits, integrals, log bases, italic variables. */
+const fr=(a,b)=>`<span class="frac"><span>${a}</span><span>${b}</span></span>`,bare1=x=>/^\((?:[^()]|\([^()]*\))*\)$/.test(x)?x.slice(1,-1):x;
+const A1='(?:(?:sin|cos|tan|ln) (?:[a-z]\\b|\\d+)|(?:sin|cos|ln)\\([^()]*\\)|\\((?:[^()]|\\([^()]*\\))*\\)[²³]?|[\uE000][\uE100-\uE1FF]|∞|d[xy]\\b|(?:\\d+(?:\\.\\d+)?[a-z]?|[a-z])(?:[²³!]|<sup>[^<]*</sup>)?(?:e<sup>[^<]*</sup>)?)';
+function mathy(h){
+  const hold=[],keep=x=>{hold.push(x);return '\uE000'+String.fromCharCode(0xE100+hold.length-1)},V=x=>x.replace(/(?<![A-Za-zŷ&;’'])([xyznprfgutcXY])(?![A-Za-zé&;’'])/g,'<i class="v">$1</i>').replace(/\bnp(?=\()/g,'<i class="v">np</i>').replace(/(?<![A-Za-z])e(?=<sup>)/g,'<i class="v">e</i>').replace(/(?<![A-Za-z])d([xy])\b/g,'<i class="v">d$1</i>');
+  h=h.replace(/(?<![\d.])1(?=[xX])/g,'');
+  h=h.replace(/<span class="mat">.*?<\/span><\/span>/g,keep);
+  h=h.replace(/log base (\d+) of (\d+)/g,(m,b,n)=>keep(`log<sub>${b}</sub>`)+' '+n);
+  h=h.replace(/√\(((?:[^()]|\([^()]*\))*)\)|√(\w+)/g,(m,a,b)=>keep(`<span class="rad">√<span>${V(a||b)}</span></span>`));
+  h=h.replace(/∫ from (\S+) to (e<sup>.*?<\/sup>|\S+) of/g,(m,a,b)=>keep(`<span class="intg"><span class="S">∫</span><span class="lim"><span>${V(b)}</span><span>${V(a)}</span></span></span>`));
+  h=h.replace(/Limit as x → (\S+) of/g,(m,a)=>keep(`<span class="limt"><span>lim</span><span>${V('x → '+a)}</span></span>`));
+  h=h.replace(new RegExp(`(?<![\\w/<.²³])(${A1}) ?\\/ ?(${A1})(?![\\w/>])`,'g'),(m,a,b)=>keep(fr(V(bare1(a)),V(bare1(b)))));
+  h=V(h);for(let k=0;k<4;k++)h=h.replace(/\uE000([\uE100-\uE1FF])/g,(m,c)=>hold[c.charCodeAt(0)-0xE100]);return h}
+/* "9 × 5." becomes "9 × 5 = 45." but only when the sum really does equal the answer */
+function finish(why,num,a){const m=/(?:^|[:,.=] |is |Then |that's |by )([$\d.,\s()+−×÷√^·/]*[×÷+−√^/][$\d.,\s()+−×÷√^·/]*?)\.$/.exec(why);if(!m)return why;
+  try{const v=Function('return '+m[1].replace(/[$,]/g,'').replace(/√\(/g,'Math.sqrt(').replace(/√([\d.]+)/g,'Math.sqrt($1)').replace(/[×·]/g,'*').replace(/÷/g,'/').replace(/−/g,'-').replace(/\^/g,'**'))(),usd=m[1].includes('$')&&!/÷ \$/.test(m[1]);
+    if(Math.abs(v-num)<1e-6)return why.slice(0,-1)+' = '+(usd?(v<0?'−':'')+'$'+Math.abs(+v.toFixed(2)).toLocaleString('en-US'):a)+'.'}catch(e){}return why}
+const isMath=i=>!!i&&/^(Math|Statistics)$/.test(i.s.n);
+const fmt=(t,i)=>{const h=fmt0(t);return isMath(i)?mathy(h):h};
+const fmt0=t=>esc(t).replace(/\[\[([^\]]+)\], \[([^\]]+)\]\]( \(rows listed in order\))?/g,(m,a,b)=>`<span class="mat">${(a+', '+b).split(', ').map(x=>`<span>${x}</span>`).join('')}</span>`).replace(/\^\(([^)]*)\)/g,'<sup>$1</sup>').replace(/\^([−-]?\w+(?:\.\d+)?)/g,'<sup>$1</sup>');
 
 /* ---------- progress: item key -> [box 0-5, due day, seen, right] ---------- */
 /* Which player this is: /college?p=<player id>. Gregory keeps the original save, everyone else gets their own. Same rule in worker.js. */
@@ -120,7 +147,7 @@ const hush=()=>{try{speechSynthesis.cancel()}catch(e){}};
 
 /* ---------- building and grading ---------- */
 function build(i){
-  if(i.t==='gen'){const g=i.make();return{kind:'num',q:g.q,num:g.num,tol:g.tol||.0051,unit:g.unit,why:g.why,a:(g.unit==='%'?'':'')+String(+g.num.toFixed(4)).replace('-','−')+(g.unit||'')}}
+  if(i.t==='gen'){const g=i.make(),o={kind:'num',q:g.q,num:g.num,tol:g.tol||.0051,unit:g.unit,a:(g.unit==='%'?'':'')+String(+g.num.toFixed(4)).replace('-','−')+(g.unit||'')};o.why=finish(g.why,g.num,o.a);return o}
   if(i.t==='geo'){const u=GEO.units[i.un],x=GEO.items[i.p],kind=u.map==='us'?'state':'country',name=b=>GEO.items[b].n,cap=b=>GEO.items[b].c,note=x.x?' '+x.x:'';
     if(i.m==='p')return{kind:'mc',q:`Which ${kind} is this?`,html:GEO.hiMap(u,i.p),a:x.n,opts:GEO.others('p',u,i.p,[],name,4),why:`${x.n}. The capital is ${x.c}.${note}`};
     if(Math.random()<.35)return{kind:'mc',q:`${x.c} is the capital of which ${kind}?`,a:x.n,opts:GEO.others('c',u,i.p,[],name,4),why:`${x.c} is the capital of ${x.n}.${note}`};
@@ -178,8 +205,8 @@ function next(){hush();if(R.p>=R.q.length){if(R.fix||!R.miss.length)return end()
   if(c.teach){const v=voice(i.s.lang);V.innerHTML=head()+`<div class="card">${tag}<p class="q big" lang="${i.s.lang}">${esc(i.f)}</p><p class="q" style="margin-top:6px">${esc(i.e)}</p>${i.h?`<p class="sub2">Sounds like ${esc(i.h)}</p>`:''}</div><div class="row">${v?'<button class="btn ghost" id="hr">Hear it</button>':''}<button class="btn" id="nx">Got it</button></div>`;
     $('#bk').onclick=R.back;if(v){$('#hr').onclick=()=>say(i.f,i.s.lang);say(i.f,i.s.lang)}$('#nx').onclick=next;$('#nx').focus({preventScroll:true});scrollTo(0,0);return}
   const q=c.fix&&i.t!=='gen'?{...c.fix.q,opts:c.fix.q.opts&&shuffle(c.fix.q.opts)}:build(i);R.cur={i,q,done:false,fix:c.fix};const canPlay=q.play&&voice(i.s.lang),typed=q.kind!=='mc',keys=q.kind==='num'?['−','/']:i.s.lang==='es'?[...'áéíóúüñ']:i.s.lang==='pt'?[...'áâãàéêíóôõúç']:[];
-  V.innerHTML=head()+`<div class="card">${tag}<div style="display:flex;gap:12px;align-items:flex-start;justify-content:space-between"><p class="q${q.big?' big':''}">${fmt(q.q)}</p>${canPlay?`<button class="ico" id="hr" aria-label="Hear it">${SPK}</button>`:''}</div>${q.sub?`<p class="sub2">${q.sub}</p>`:''}${q.html||''}</div>
-  <div class="ans${q.html?' two':''}">${typed?`<form class="typ" id="f"><input id="in" aria-label="Your answer" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" ${q.kind==='num'?'inputmode="decimal"':''} placeholder="${q.kind==='num'?(q.unit==='%'?'Percent':'Number'):'Answer'}"><button class="btn">Check</button></form><div class="keys">${keys.map(k=>`<button type="button">${k}</button>`).join('')}</div>`:q.opts.map((o,k)=>`<button class="opt" data-k="${k}"><kbd>${k+1}</kbd><span>${fmt(o)}</span></button>`).join('')}</div><div id="fb" aria-live="polite"></div>`;
+  V.innerHTML=head()+`<div class="card">${tag}<div style="display:flex;gap:12px;align-items:flex-start;justify-content:space-between"><p class="q${q.big?' big':''}">${fmt(q.q,i)}</p>${canPlay?`<button class="ico" id="hr" aria-label="Hear it">${SPK}</button>`:''}</div>${q.sub?`<p class="sub2">${q.sub}</p>`:''}${q.html||''}</div>
+  <div class="ans${q.html?' two':''}">${typed?`<form class="typ" id="f"><input id="in" aria-label="Your answer" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" ${q.kind==='num'?'inputmode="decimal"':''} placeholder="${q.kind==='num'?(q.unit==='%'?'Percent':'Number'):'Answer'}"><button class="btn">Check</button></form><div class="keys">${keys.map(k=>`<button type="button">${k}</button>`).join('')}</div>`:q.opts.map((o,k)=>`<button class="opt" data-k="${k}"><kbd>${k+1}</kbd><span>${fmt(o,i)}</span></button>`).join('')}</div><div id="fb" aria-live="polite"></div>`;
   $('#bk').onclick=c.fix?end:R.back;if(canPlay){$('#hr').onclick=()=>say(q.play,i.s.lang);say(q.play,i.s.lang)}
   if(typed){const n=$('#in');n.focus({preventScroll:true});$('#f').onsubmit=e=>{e.preventDefault();if(!n.value.trim())return;if(q.kind==='num'&&isNaN(parseNum(n.value))){n.select();$('#fb').innerHTML='<p class="sub2">Type a number, like 12, −3.5 or 2/3.</p>';return}answer(n.value)};
     document.querySelectorAll('.keys button').forEach(b=>b.onclick=()=>{const a=n.selectionStart??n.value.length,z=n.selectionEnd??a;n.value=n.value.slice(0,a)+b.textContent+n.value.slice(z);n.focus();n.setSelectionRange(a+1,a+1)})}
@@ -189,7 +216,7 @@ function answer(x,btn){const c=R.cur;if(!c||c.done)return;c.done=true;const{i,q}
   document.querySelectorAll('.opt').forEach(b=>{b.disabled=true;if(q.opts[+b.dataset.k]===q.a)b.classList.add('right')});if(btn&&!g.ok)btn.classList.add('wrong');
   document.querySelectorAll('#f input,#f button,.keys button').forEach(e=>e.disabled=true);
   $('.prog').children[c.fix?c.fix.k:R.res.length-1].className=g.ok?(c.fix?'fx':'ok'):'no';
-  $('#fb').innerHTML=`<div class="why ${g.ok?'ok':'no'}"><b>${g.msg||(g.ok?(c.fix?'Fixed it':'Right'):'Not quite')}</b>${q.kind!=='mc'&&(!g.ok||g.msg)?`<p><strong>${fmt(q.full||q.a)}</strong></p>`:''}<p>${fmt(q.why)}</p><button class="btn" id="nx">${R.p>=R.q.length&&(R.fix||!R.miss.length)?'See results':'Next'}</button></div>`;
+  $('#fb').innerHTML=`<div class="why ${g.ok?'ok':'no'}"><b>${g.msg||(g.ok?(c.fix?'Fixed it':'Right'):'Not quite')}</b>${q.kind!=='mc'&&(!g.ok||g.msg)?`<p><strong>${fmt(q.full||q.a,i)}</strong></p>`:''}<p>${fmt(q.why,i)}</p><button class="btn" id="nx">${R.p>=R.q.length&&(R.fix||!R.miss.length)?'See results':'Next'}</button></div>`;
   const sp=q.after||q.full||(i.t==='vocab'&&q.play);if(sp&&i.s.lang)say(sp,i.s.lang);
   $('#nx').onclick=next;$('#nx').focus({preventScroll:true});$('#fb').scrollIntoView({block:'nearest'})}
 /* Keep today's place in the Daily Path after every answer, on every device. Maps are redrawn, not stored. */
@@ -207,7 +234,7 @@ function settle(){if(R.ended)return;R.ended=true;if(R.name==='Daily mix'){DB.pp=
     /* show the finished day on the family's other devices right away, even if this page stays open */
     if(nm==='Daily mix')fetch('/api/sync',{method:'PUT',keepalive:true,headers:{'content-type':'application/json'},body:JSON.stringify({players:[{id:PID,name:WHO,only:1,pathDone:l[l.length-1].day}]})}).catch(()=>{})}catch(e){}}
 function end(){settle();const ok=R.res.filter(Boolean).length,b=R.back,nm=R.name,get=R.get,ms=R.miss;R=null;
-  V.innerHTML=`<div class="card"><h1>${ok} of ${ok+ms.length} right</h1><p class="sub2">${esc(nm)}.${ms.length?' The ones below come back tomorrow.':''}</p>${ms.length?`<div class="miss">${ms.map(({q,x,fixed})=>`<div><p><strong>${fmt(q.q)}</strong></p><p>${fmt(q.a)} <span class="sub2">(you said ${fmt(x)}${fixed?', then fixed it':''})</span></p><p class="sub2">${fmt(q.why)}</p></div>`).join('')}</div>`:''}</div><div class="row"><button class="btn" id="dn">Done</button><button class="btn ghost" id="ag">Another round</button></div>`;
+  V.innerHTML=`<div class="card"><h1>${ok} of ${ok+ms.length} right</h1><p class="sub2">${esc(nm)}.${ms.length?' The ones below come back tomorrow.':''}</p>${ms.length?`<div class="miss">${ms.map(({i,q,x,fixed})=>`<div><p><strong>${fmt(q.q,i)}</strong></p><p>${fmt(q.a,i)} <span class="sub2">(you said ${fmt(x)}${fixed?', then fixed it':''})</span></p><p class="sub2">${fmt(q.why,i)}</p></div>`).join('')}</div>`:''}</div><div class="row"><button class="btn" id="dn">Done</button><button class="btn ghost" id="ag">Another round</button></div>`;
   $('#dn').onclick=b;$('#ag').onclick=()=>start(nm,get,b);scrollTo(0,0)}
 addEventListener('keydown',e=>{if(e.metaKey||e.ctrlKey||e.altKey||!R||!R.cur||R.cur.done||R.cur.q.kind!=='mc')return;const b=document.querySelector(`.opt[data-k="${+e.key-1}"]`);if(b)b.click()});
 window.__college={S,build,grade,choose,DB,mark,mixItems}; /* used by the tests */
